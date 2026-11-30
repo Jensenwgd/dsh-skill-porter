@@ -71,12 +71,26 @@ dsh-tui
 你：「用 dsh-tui-plugin-dev 技能帮我创建一个新插件」
 模型：[给出标准结构、配置模板、注册代码模板]
 
-你：「用 dsh-tui-plugin-dev 技能帮我把 Core DSH 插件迁移到 TUI」
+你：「用 dsh-tui-plugin-dev 技能帮我把 Core DSH 的 superpowers 迁移到 TUI」
 模型：[给出迁移清单、API 对照表、避坑指南]
 
 你：「用 dsh-tui-plugin-dev 技能帮我调试插件为什么不加载」
 模型：[给出调试清单、验证命令、常见报错对照表]
 ```
+
+### 实际产物：TUI 版 Superpowers
+
+上面第二个例子不是假想——**我们真的用这个方法把 Core DSH 的 `superpowers` 迁移到了 TUI**，产物就是：
+
+**[dsh-tui-superpowers](https://github.com/Jensenwgd/dsh-tui-superpowers)** — 15 个纯 superpowers 技能（brainstorming、TDD、systematic-debugging、writing-plans、code review 等），从 obra/superpowers v7.0.2 移植。
+
+**想直接用？** 一条命令：
+
+```bash
+dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpowers.git
+```
+
+重启 TUI 后 `/skill` 即可看到 15 个技能。这就是这个 skill 指导迁移出来的成品——你可以照搬这个路径，迁移你想要的任何 Core DSH 技能。
 
 ---
 
