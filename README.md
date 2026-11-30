@@ -217,13 +217,43 @@ rm -rf dsh-tui-plugin-dev
 
 ---
 
-## 📄 许可证
+## ⚠️ 局限性与适用范围
 
-MIT License
+本方法论及 `dsh-tui-plugin-dev` 仅适用于 **纯文档型技能的静态迁移**。
+
+### ✅ 适用场景
+
+- 纯文档型技能（如 superpowers 的 15 个 skill）
+- 纯 Markdown 内容、无运行时依赖的技能
+- 纯静态技能定义、无运行时动态行为
+
+### ❌ 不适用场景
+
+| 场景 | 原因 |
+|------|------|
+| **含 `scripts/`、`references/` 相对路径引用** | TUI `register()` 仅传 `content`，`resourceBase` 丢失，相对路径失效 |
+| **含自定义工具/服务/事件监听** | 仅迁移技能定义，无法迁移 Cordis 服务、工具注册、事件总线 |
+| **动态技能发现/加载** | TUI `register()` 为静态预注册，无 `list()`/`get()` 动态发现 |
+| **`resourceBase` 相对路径资源** | `register()` 仅传 `content`，丢失 `resourceBase`，相对路径失效 |
+| **动态 `whenToUse` / 运行时技能过滤** | 静态注册，`whenToUse` 仅为静态字符串 |
+| **自定义 Cordis 服务/工具/事件** | 仅迁移技能定义，无法迁移服务注册、工具定义、事件订阅 |
+| **技能热更新** | 需重新 build + 重装 + 重启 TUI，无热重载 |
+
+### 核心差异对比
+
+| 特性 | Core DSH (`registerProvider`) | dsh-TUI (`registry.register`) |
+|------|-------------------------------|-------------------------------|
+| 注册方式 | 动态 Provider (`list`/`get`) | 静态直接注册 |
+| `resourceBase` | 支持 | 不支持 |
+| 动态发现 | 支持 (`list`/`get`) | 不支持 |
+| 相对路径资源 | 支持 (`resourceBase`) | 不支持 |
+| 热更新 | 支持 | 不支持（需重装重启） |
+
+> **结论**：本方法仅适用于「纯文档型技能的静态搬运」。若原插件包含脚本、相对路径资源、自定义服务/工具、动态发现等，**需编写完整的 TUI 原生插件**（编写 Cordis 服务、注册工具、处理资源解析等），不能仅用本迁移方法。
 
 ---
 
-## 🔗 相关链接
+## 📄 许可证
 
 - **GitHub**: https://github.com/Jensenwgd/dsh-tui-plugin-dev
 - **dsh-TUI 官方**: https://github.com/ccch1mneyyy/dsh-TUI
