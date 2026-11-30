@@ -559,7 +559,40 @@ whenToUse: Optional trigger guidance
 
 ---
 
-## 10. Resources
+## 10. Complete Plugin Lifecycle
+
+This skill documents the **complete plugin lifecycle** from creation to removal:
+
+| Stage | Action | Command |
+|-------|--------|---------|
+| **1. Create** | Scaffold plugin from template, write skills | `git clone plugin-template` → edit `src/index.ts`, `skills/` |
+| **2. Migrate** | Copy skills from Core DSH, rewrite registration | `ctx.get('skills')?.register?.()` instead of `registerProvider()` |
+| **3. Build** | Compile TypeScript | `pnpm build` |
+| **4. Install** | Add to dsh-tui profile | `dsh plugin --profile dsh-tui add file:../my-plugin` |
+| **5. Verify** | Restart TUI, check skills load | `dsh-tui` → `/skill` / `/skill-name` |
+| **6. Run** | Use skills in conversations | `/skill-name` or natural language |
+| **7. Maintain** | Update skills, bump version, rebuild | Edit `skills/`, `pnpm build`, reinstall |
+| **8. Uninstall** | Clean removal from profile | `dsh plugin --profile dsh-tui remove <plugin-name>` |
+
+### Uninstall Details (Stage 8)
+
+```bash
+# Clean uninstall from dsh-tui profile
+dsh plugin --profile dsh-tui remove <plugin-name>
+```
+
+**What uninstall does:**
+- Removes plugin from profile `package.json` dependencies
+- Updates `pnpm-lock.yaml`
+- Removes plugin package from `node_modules`
+- Removes skill registrations from registry
+- Next `dsh-tui` restart: skill no longer appears in `/skill`
+
+**Do NOT manually delete the plugin directory** before running uninstall — that leaves orphaned dependencies in the profile. Always run `dsh plugin remove` first, then optionally delete local source code.
+
+---
+
+## 11. Resources
 
 - **Official Admission Guide**: https://github.com/ccch1mneyyy/dsh-TUI/blob/main/tui-profile/docs/plugin-admission-and-development.md
 - **Plugin Template**: https://github.com/dsh-tui-ecosystem/plugin-template

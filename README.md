@@ -195,6 +195,16 @@ dsh-tui
 /dsh-tui-plugin-dev  # 测试触发
 ```
 
+### 卸载
+
+```bash
+# 从 profile 卸载（先卸载，再删本地源码）
+dsh plugin --profile dsh-tui remove dsh-tui-plugin-dev
+
+# 可选：删除本地源码目录
+rm -rf dsh-tui-plugin-dev
+```
+
 ---
 
 ## 📋 发布清单
