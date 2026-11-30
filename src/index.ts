@@ -12,32 +12,55 @@ import type { Context } from '@deepseek-ai/cordis'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
+const SKILL_PATH = join(__dirname, '../skills/dsh-tui-plugin-dev/SKILL.md')
 
 export const name = 'dsh-tui-plugin-dev'
 
-export function apply(ctx: Context): void {
-  // Register the plugin-dev skill
-  const skillPath = join(__dirname, '../skills/dsh-tui-plugin-dev/SKILL.md')
-  readFile(skillPath, 'utf-8').then(content => {
-    const match = content.match(/^---[\r\n]+([\s\S]*?)[\r\n]+---[\r\n]+([\s\S]*)$/)
-    if (!match) return
-    const fm: Record<string, string> = {}
-    for (const line of match[1].split(/\r?\n/)) {
-      const i = line.indexOf(':')
-      if (i > 0) fm[line.slice(0, i).trim()] = line.slice(i + 1).trim()
-    }
-    if (!fm.name) return
+/** No configurable knobs; plugin has no settings. */
+export type Config = Record<string, never>
 
-    ctx.get('skills')?.register?.({
-      name: fm.name,
-      description: fm.description ?? '',
-      whenToUse: fm.whenToUse,
-      content: match[2].trim(),
-      path: join(__dirname, '../skills/dsh-tui-plugin-dev/SKILL.md'),
-      provider: 'dsh-tui-plugin-dev',
-      source: 'bundled',
-    })
-  }).catch(() => {})
+/** Empty schema — plugin takes no configuration. */
+export const Config = {}
+
+/**
+ * Parse YAML frontmatter from a SKILL.md. Uses a regex that keeps any
+ * colon inside the value (e.g. `description: Use: xyz`).
+ */
+function parseFrontmatter(content: string): { name: string; description: string; whenToUse?: string; body: string } | null {
+  const match = content.match(/^---[\r\n]+([\s\S]*?)[\r\n]+---[\r\n]+([\s\S]*)$/)
+  if (!match) return null
+  const fm: Record<string, string> = {}
+  for (const line of match[1].split(/\r?\n/)) {
+    const m = line.match(/^(\w+):\s*(.*)$/)
+    if (m) fm[m[1]] = m[2]
+  }
+  if (!fm.name) return null
+  return {
+    name: fm.name,
+    description: fm.description ?? '',
+    whenToUse: fm.whenToUse,
+    body: match[2].trim(),
+  }
 }
 
+export function apply(ctx: Context): void {
+  readFile(SKILL_PATH, 'utf-8')
+    .then((content) => {
+      const parsed = parseFrontmatter(content)
+      if (!parsed) return
+      ctx.get('skills')?.register?.({
+        name: parsed.name,
+        description: parsed.description,
+        whenToUse: parsed.whenToUse,
+        content: parsed.body,
+        path: SKILL_PATH,
+        provider: 'dsh-tui-plugin-dev',
+        source: 'bundled',
+      })
+    })
+    .catch((error) => ctx.get('logger')?.error?.('plugin-dev skill registration failed', error))
+}
+
+// Named exports are the official contract. A default export is also provided
+// for loaders that read it; verified working in the running TUI.
 export default { name, apply }
