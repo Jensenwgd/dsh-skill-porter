@@ -1,0 +1,185 @@
+# dsh-tui-plugin-dev
+
+> **dsh-TUI Plugin Development Guide** — Complete guide for creating, migrating, debugging, and publishing dsh-TUI plugins.
+
+**dsh-TUI 插件开发全生命周期指南** — 创建、迁移、调试、测试、发布、维护全覆盖。
+
+---
+
+## ✨ 概览
+
+`dsh-tui-plugin-dev` 是一个**独立的技能**，提供 dsh-TUI 插件开发的全生命周期指南。
+
+> **注意**：这是一个独立的技能，不依赖 superpowers。装上即用，无需安装 superpowers。
+
+---
+
+## 🔗 配套插件
+
+**需要 superpowers 工程纪律技能？** 安装配套插件：
+
+```bash
+dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpowers.git
+```
+
+装上后用 `/brainstorming`、`/test-driven-development` 等 15 个 superpowers 核心技能。
+
+---
+
+## 🚀 快速开始
+
+### 安装
+
+```bash
+# 从 GitHub 直接安装（推荐）
+dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-plugin-dev.git
+
+# 或从本地安装
+dsh plugin --profile dsh-tui add "file:~/path/to/dsh-tui-plugin-dev"
+```
+
+### 重启 TUI 并验证
+
+```bash
+dsh-tui
+```
+
+进会话后：
+
+```bash
+/skill          # 应该看到 dsh-tui-plugin-dev 技能
+/dsh-tui-plugin-dev  # 查看插件开发指南
+```
+
+---
+
+## 🎯 使用示例
+
+```
+你：「用 dsh-tui-plugin-dev 技能帮我创建一个新插件」
+模型：[给出标准结构、配置模板、注册代码模板]
+
+你：「用 dsh-tui-plugin-dev 技能帮我把 Core DSH 插件迁移到 TUI」
+模型：[给出迁移清单、API 对照表、避坑指南]
+
+你：「用 dsh-tui-plugin-dev 技能帮我调试插件为什么不加载」
+模型：[给出调试清单、验证命令、常见报错对照表]
+```
+
+---
+
+## 📋 核心内容
+
+| 章节 | 内容 |
+|------|------|
+| **创建插件** | 标准结构、package.json、cordis.patch.yml、tsconfig.json、src/index.ts 模板 |
+| **迁移指南** | Core DSH → TUI 关键差异对照、迁移步骤、避坑清单 |
+| **调试指南** | 验证命令、调试清单、常见报错对照表 |
+| **测试指南** | 本地开发工作流、自动化构建脚本 |
+| **发布指南** | 预发布清单、版本管理、CI/CD 配置 |
+| **维护指南** | 技能更新、依赖升级、常见问题 |
+
+---
+
+## 🔑 核心差异速查
+
+| Core DSH | dsh-TUI |
+|----------|---------|
+| `ctx.skills.registerProvider({ list, get })` | `ctx.get('skills')?.register?.({...})` |
+| 动态 Provider | 静态直接注册 |
+| Host skill-filesystem 生效 | 被 Preset 层遮蔽 |
+
+---
+
+## 🚀 快速开始：创建新插件
+
+```bash
+# 1. 从模板创建
+git clone https://github.com/dsh-tui-ecosystem/plugin-template my-plugin
+cd my-plugin
+
+# 2. 修改 package.json、dsh-plugin.json、cordis.patch.yml 中的名称
+
+# 3. 安装依赖并构建
+pnpm install
+pnpm build
+
+# 4. 本地安装测试
+dsh plugin --profile dsh-tui add "file:../my-plugin"
+dsh-tui
+```
+
+---
+
+## 📋 迁移 Core DSH 插件到 TUI 核心差异
+
+| Core DSH | dsh-TUI | 操作 |
+|----------|---------|------|
+| `ctx.skills.registerProvider({ list, get })` | `ctx.get('skills')?.register?.({...})` | 替换 Provider 为直接注册 |
+| `skill-filesystem` 在 Host 层 | 被 Preset 遮蔽 | 使用插件自带 `skills/` 目录 |
+| `ctx.skills` Host 层 | 被 Preset 遮蔽 | 在插件 `apply()` 中注册 |
+| 动态 `list()`/`get()` | 静态 `register()` | 启动时预加载所有技能 |
+
+---
+
+## 📋 迁移检查清单
+
+- [ ] `package.json` name/entry/exports 正确
+- [ ] `cordis.patch.yml` 插入正确
+- [ ] `dsh-plugin.json` id/entry/apiVersion 正确
+- [ ] `tsconfig.json` outDir: "lib" (不是 lib/types)
+- [ ] `package.json` files 包含 "skills"
+- [ ] `pnpm build` 成功产出 `lib/index.js`
+- [ ] `dsh plugin --profile dsh-tui add file:../my-plugin` 安装成功
+- [ ] 重启 TUI 后 `/skill` 能看到技能
+- [ ] `/skill-name` 直接调用生效
+
+---
+
+## 📦 本地开发
+
+```bash
+# 克隆仓库
+git clone https://github.com/Jensenwgd/dsh-tui-plugin-dev.git
+cd dsh-tui-plugin-dev
+
+# 安装依赖
+pnpm install
+
+# 构建
+pnpm build
+
+# 本地安装到 dsh-tui
+dsh plugin --profile dsh-tui add "file:../dsh-tui-plugin-dev"
+
+# 重启 TUI 验证
+dsh-tui
+/skill  # 应该看到 dsh-tui-plugin-dev
+/dsh-tui-plugin-dev  # 测试触发
+```
+
+---
+
+## 📋 发布清单
+
+- [ ] `pnpm build` 成功
+- [ ] `node scripts/check-manifest.mjs` 通过
+- [ ] 版本号更新 (`package.json` + `dsh-plugin.json`)
+- [ ] `git tag v0.x.x && git push origin main --tags`
+- [ ] CI/CD 自动发布到 npm
+
+---
+
+## 📄 许可证
+
+MIT License
+
+---
+
+## 🔗 相关链接
+
+- **GitHub**: https://github.com/Jensenwgd/dsh-tui-plugin-dev
+- **dsh-TUI 官方**: https://github.com/ccch1mneyyy/dsh-TUI
+- **插件准入指南**: https://github.com/ccch1mneyyy/dsh-TUI/blob/main/tui-profile/docs/plugin-admission-and-development.md
+- **技能接缝文档**: https://github.com/ccch1mneyyy/dsh-TUI/blob/main/docs/plugins.md
+- **Superpowers 配套包**: https://github.com/Jensenwgd/dsh-tui-superpowers
