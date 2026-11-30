@@ -65,7 +65,19 @@ dsh-tui
 
 ---
 
-## 🎯 使用示例
+## 🧪 测试环境
+
+本 skill 在以下环境验证通过：
+
+| 组件 | 版本 |
+|------|------|
+| **dsh-TUI** | `0.20.2` |
+| **Node.js** | `v24.22.2` |
+| **注册 API** | `ctx.get('skills')?.register?.({...})`（TUI 方式，非 Core 的 `registerProvider()`） |
+
+> 迁移 superpowers v7.0.2 全流程验证通过，15 个技能逐字节与源一致。
+
+---
 
 装好后，`dsh-tui-plugin-dev` skill 即可在 TUI 会话中正常使用，例如：
 
