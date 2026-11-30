@@ -6,23 +6,35 @@
 
 ---
 
-## ✨ 概览
+## ✨ 为什么需要这个 skill
 
-`dsh-tui-plugin-dev` 是一个**独立的技能**，提供 dsh-TUI 插件开发的全生命周期指南。
+### dsh-TUI 的困境
 
-> **注意**：这是一个独立的技能，不依赖 superpowers。装上即用，无需安装 superpowers。
+dsh-TUI 为了极致的终端体验和性能，**去掉了 `dsh-base` 完整运行时**，导致：
+
+| 问题 | 根源 |
+|------|------|
+| **Core DSH 插件不能用** | TUI 没有 `ctx.agents`/`ctx.tools`/`ctx.llm` 等 core 服务 |
+| **官方插件生态断层** | 几百个 Core 插件（superpowers、remote、context...）无法直接用 |
+| **技能注册机制完全不同** | Core 用 `registerProvider()`，TUI 用 `registry.register()` |
+| **Preset 层遮蔽 Host 层** | 用户级技能目录无效，插件技能也受影响 |
+
+**结果：想用 Core DSH 的成熟技能/插件，在 TUI 里得重新适配。**
 
 ---
 
-## 🔗 配套插件
+### 这个 skill 解决什么问题
 
-**需要 superpowers 工程纪律技能？** 安装配套插件：
+**把 Core DSH 的技能/插件迁移到 TUI 的方法论工具化。**
 
-```bash
-dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpowers.git
-```
+装上这个 skill，你可以：
 
-装上后用 `/brainstorming`、`/test-driven-development` 等 15 个 superpowers 核心技能。
+| 场景 | 用法 |
+|------|------|
+| **迁移 Core DSH 技能到 TUI** | `/dsh-tui-plugin-dev` → 给出迁移步骤、API 对照、避坑清单 |
+| **在 TUI 创建全新插件** | `/dsh-tui-plugin-dev` → 给出标准结构、配置模板、注册代码 |
+| **调试插件不加载** | `/dsh-tui-plugin-dev` → 给出调试清单、验证命令、常见报错对照 |
+| **发布插件** | `/dsh-tui-plugin-dev` → 给出预发布清单、版本管理、CI/CD 配置 |
 
 ---
 
@@ -182,4 +194,3 @@ MIT License
 - **dsh-TUI 官方**: https://github.com/ccch1mneyyy/dsh-TUI
 - **插件准入指南**: https://github.com/ccch1mneyyy/dsh-TUI/blob/main/tui-profile/docs/plugin-admission-and-development.md
 - **技能接缝文档**: https://github.com/ccch1mneyyy/dsh-TUI/blob/main/docs/plugins.md
-- **Superpowers 配套包**: https://github.com/Jensenwgd/dsh-tui-superpowers
