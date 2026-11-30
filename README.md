@@ -67,7 +67,7 @@ dsh-tui
 
 ## 🎯 使用示例
 
-装好后，在会话里这样用（调用 `dsh-tui-plugin-dev` skill）：
+装好后，`dsh-tui-plugin-dev` skill 即可在 TUI 会话中正常使用，例如：
 
 ```
 你：「用 dsh-tui-plugin-dev skill 帮我创建一个新插件」
@@ -79,8 +79,6 @@ dsh-tui
 你：「用 dsh-tui-plugin-dev skill 帮我调试插件为什么不加载」
 模型：[给出调试清单、验证命令、常见报错对照表]
 ```
-
-**注意**：调用时用 **`dsh-tui-plugin-dev skill`** 明确指名这个技能（或直接输斜杠命令 `/dsh-tui-plugin-dev`），模型才会正确匹配并加载它。
 
 ### 实际产物：TUI 版 Superpowers
 
