@@ -241,88 +241,24 @@ node scripts/verify-migration.mjs <source-skills-dir> <migrated-skills-dir>
 
 **CI 中强制跑此脚本，不通过不让合并。**
 
-### 2.4.3 校验脚本模板（`scripts/verify-migration.mjs`）
+### 2.4.3 迁移前预检查（可选，只警告不阻塞）
 
-```javascript
-#!/usr/bin/env node
-import { readdir, readFile } from 'node:fs/promises'
-import { join, relative } from 'node:path'
-import { createHash } from 'node:crypto'
-import { fileURLToPath } from 'node:url'
-import { dirname } from 'node:path'
+迁移**开始前**可跑一次预检查，静态扫描源技能目录里 TUI 不支持的模式（`scripts/`、`references/`、SKILL.md 内相对路径引用、动态加载关键词、`package.json` 的 `scripts` 字段）：
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-async function hashFile(file) {
-  const buf = await readFile(file)
-  return createHash('sha256').update(buf).digest('hex')
-}
-
-async function collectFiles(dir) {
-  const entries = await readdir(dir, { withFileTypes: true, recursive: true })
-  const files = []
-  for (const entry of entries) {
-    if (entry.isFile()) {
-      const full = join(dir, entry.name)
-      const rel = relative(dir, full)
-      const hash = await hashFile(full)
-      files.push({ rel, hash })
-    }
-  }
-  return files.sort((a, b) => a.rel.localeCompare(b.rel))
-}
-
-async function main() {
-  const [, , sourceDir, migratedDir] = process.argv
-  if (!sourceDir || !migratedDir) {
-    console.error('Usage: node verify-migration.mjs <source-skills-dir> <migrated-skills-dir>')
-    process.exit(1)
-  }
-
-  const [srcFiles, dstFiles] = await Promise.all([
-    collectFiles(sourceDir),
-    collectFiles(migratedDir),
-  ])
-
-  const srcMap = new Map(srcFiles.map(f => [f.rel, f.hash]))
-  const dstMap = new Map(dstFiles.map(f => [f.rel, f.hash]))
-
-  let hasError = false
-
-  // 检查缺失
-  for (const [rel, hash] of srcMap) {
-    if (!dstMap.has(rel)) {
-      console.error(`MISSING: ${rel}`)
-      hasError = true
-    } else if (dstMap.get(rel) !== hash) {
-      console.error(`DIFF: ${rel}`)
-      hasError = true
-    }
-  }
-
-  // 检查多余
-  for (const rel of dstMap.keys()) {
-    if (!srcMap.has(rel)) {
-      console.error(`EXTRA: ${rel}`)
-      hasError = true
-    }
-  }
-
-  if (hasError) {
-    console.error('\n完整性检查失败：存在差异')
-    process.exit(1)
-  } else {
-    console.log('完整性检查通过：零差异')
-    process.exit(0)
-  }
-}
-
-main().catch(e => {
-  console.error(e)
-  process.exit(1)
-})
+```bash
+node scripts/verify-migration.mjs --precheck <source-skills-dir>
 ```
+
+**策略：只警告，不阻塞**——静态分析可能有误报，预检查始终返回 0，打印警告后继续迁移。发现问题时人工确认是否影响技能，不影响就照原样迁移。
+
+### 2.4.4 校验脚本模板（`scripts/verify-migration.mjs`）
+
+模板见本插件仓库 `scripts/verify-migration.mjs`（与 2.4.2/2.4.3 用法对应，含完整性检查与预检查两种模式）。
+
+注意两个易踩的坑：
+
+- Node `readdir(dir, { recursive: true })` 返回的 `entry.name` 只是文件名，拼全路径必须用 `join(entry.parentPath ?? dir, entry.name)`，否则嵌套目录文件会 ENOENT。
+- Windows 下 `relative()` 返回 `\` 分隔，统一 `.replace(/\\/g, "/")` 再比较，避免跨平台路径不一致。
 
 ---
 
