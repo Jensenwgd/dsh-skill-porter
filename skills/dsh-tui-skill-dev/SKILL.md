@@ -1,5 +1,5 @@
 ---
-name: dsh-tui-plugin-dev
+name: dsh-tui-skill-dev
 description: Complete guide for creating, migrating, debugging, and publishing dsh-TUI plugins. Covers full lifecycle: creation, migration from Core DSH, debugging, testing, publishing, and maintenance. This skill itself was created using this same methodology.
 ---
 
@@ -539,14 +539,14 @@ dsh plugin --profile dsh-tui remove <plugin-name>
 
 ## 11. Example: This Skill's Own Creation
 
-> **This skill (`dsh-tui-plugin-dev`) was created using this exact methodology.** It documents the complete plugin development lifecycle because it was built using the same patterns it describes.
+> **This skill (`dsh-tui-skill-dev`) was created using this exact methodology.** It documents the complete plugin development lifecycle because it was built using the same patterns it describes.
 
 **Creation process:**
 1. Created plugin scaffold from template
-2. Added `skills/dsh-tui-plugin-dev/SKILL.md` with this content
+2. Added `skills/dsh-tui-skill-dev/SKILL.md` with this content
 3. Used `ctx.get('skills')?.register?.()` for registration
 4. Built with `pnpm build` → `lib/index.js`
-4. Installed via `dsh plugin --profile dsh-tui add file:../dsh-tui-plugin-dev`
+4. Installed via `dsh plugin --profile dsh-tui add file:../dsh-tui-skill-dev`
 5. Verified with `/skill` and direct invocation
 
 **Result**: A self-documenting skill that teaches plugin development by example.

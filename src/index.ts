@@ -1,8 +1,8 @@
 /**
- * dsh-tui-plugin-dev: Plugin development guide skill for dsh-TUI.
+ * dsh-tui-skill-dev: Plugin development guide skill for dsh-TUI.
  *
  * Registers the plugin-dev skill into the host skill registry.
- * @module dsh-tui-plugin-dev
+ * @module dsh-tui-skill-dev
  */
 
 import { readFile } from 'node:fs/promises'
@@ -12,9 +12,9 @@ import type { Context } from '@deepseek-ai/cordis'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
-const SKILL_PATH = join(__dirname, '../skills/dsh-tui-plugin-dev/SKILL.md')
+const SKILL_PATH = join(__dirname, '../skills/dsh-tui-skill-dev/SKILL.md')
 
-export const name = 'dsh-tui-plugin-dev'
+export const name = 'dsh-tui-skill-dev'
 
 /** No configurable knobs; plugin has no settings. */
 export type Config = Record<string, never>
@@ -54,7 +54,7 @@ export function apply(ctx: Context): void {
         whenToUse: parsed.whenToUse,
         content: parsed.body,
         path: SKILL_PATH,
-        provider: 'dsh-tui-plugin-dev',
+        provider: 'dsh-tui-skill-dev',
         source: 'bundled',
       })
     })

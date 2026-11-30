@@ -1,10 +1,10 @@
 {
-  "name": "dsh-tui-plugin-dev",
+  "name": "dsh-tui-skill-dev",
   "version": "0.1.0",
   "description": "Complete guide for creating, migrating, debugging, and publishing dsh-TUI plugins. Covers full lifecycle: creation, migration from Core DSH, debugging, testing, publishing, and maintenance.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Jensenwgd/dsh-tui-plugin-dev.git"
+    "url": "git+https://github.com/Jensenwgd/dsh-tui-skill-dev.git"
   },
   "type": "module",
   "main": "lib/index.js",

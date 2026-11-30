@@ -1,4 +1,4 @@
-# dsh-tui-plugin-dev
+# dsh-tui-skill-dev
 
 > **dsh-TUI Plugin Development Guide** — Complete guide for creating, migrating, debugging, and publishing dsh-TUI plugins.
 
@@ -31,10 +31,10 @@ dsh-TUI 为了极致的终端体验和性能，**去掉了 `dsh-base` 完整运�
 
 | 场景 | 用法 |
 |------|------|
-| **迁移 Core DSH 技能到 TUI** | `/dsh-tui-plugin-dev` → 给出迁移步骤、API 对照、避坑清单 |
-| **在 TUI 创建全新插件** | `/dsh-tui-plugin-dev` → 给出标准结构、配置模板、注册代码 |
-| **调试插件不加载** | `/dsh-tui-plugin-dev` → 给出调试清单、验证命令、常见报错对照 |
-| **发布插件** | `/dsh-tui-plugin-dev` → 给出预发布清单、版本管理、CI/CD 配置 |
+| **迁移 Core DSH 技能到 TUI** | `/dsh-tui-skill-dev` → 给出迁移步骤、API 对照、避坑清单 |
+| **在 TUI 创建全新插件** | `/dsh-tui-skill-dev` → 给出标准结构、配置模板、注册代码 |
+| **调试插件不加载** | `/dsh-tui-skill-dev` → 给出调试清单、验证命令、常见报错对照 |
+| **发布插件** | `/dsh-tui-skill-dev` → 给出预发布清单、版本管理、CI/CD 配置 |
 
 ---
 
@@ -44,10 +44,10 @@ dsh-TUI 为了极致的终端体验和性能，**去掉了 `dsh-base` 完整运�
 
 ```bash
 # 从 GitHub 直接安装（推荐）
-dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-plugin-dev.git
+dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-skill-dev.git
 
 # 或从本地安装
-dsh plugin --profile dsh-tui add "file:~/path/to/dsh-tui-plugin-dev"
+dsh plugin --profile dsh-tui add "file:~/path/to/dsh-tui-skill-dev"
 ```
 
 ### 重启 TUI 并验证
@@ -59,8 +59,8 @@ dsh-tui
 进会话后：
 
 ```bash
-/skill          # 应该看到 dsh-tui-plugin-dev 技能
-/dsh-tui-plugin-dev  # 查看插件开发指南
+/skill          # 应该看到 dsh-tui-skill-dev 技能
+/dsh-tui-skill-dev  # 查看插件开发指南
 ```
 
 ---
@@ -76,16 +76,16 @@ dsh-tui
 
 ---
 
-装好后，`dsh-tui-plugin-dev` skill 即可在 TUI 会话中正常使用，例如：
+装好后，`dsh-tui-skill-dev` skill 即可在 TUI 会话中正常使用，例如：
 
 ```
-你：「用 dsh-tui-plugin-dev skill 帮我创建一个新插件」
+你：「用 dsh-tui-skill-dev skill 帮我创建一个新插件」
 模型：[给出标准结构、配置模板、注册代码模板]
 
-你：「用 dsh-tui-plugin-dev skill 帮我把 Core DSH 最新的 superpowers 迁移到 TUI」
+你：「用 dsh-tui-skill-dev skill 帮我把 Core DSH 最新的 superpowers 迁移到 TUI」
 模型：[给出迁移清单、API 对照表、避坑指南]
 
-你：「用 dsh-tui-plugin-dev skill 帮我调试插件为什么不加载」
+你：「用 dsh-tui-skill-dev skill 帮我调试插件为什么不加载」
 模型：[给出调试清单、验证命令、常见报错对照表]
 ```
 
@@ -177,8 +177,8 @@ dsh-tui
 
 ```bash
 # 克隆仓库
-git clone https://github.com/Jensenwgd/dsh-tui-plugin-dev.git
-cd dsh-tui-plugin-dev
+git clone https://github.com/Jensenwgd/dsh-tui-skill-dev.git
+cd dsh-tui-skill-dev
 
 # 安装依赖
 pnpm install
@@ -187,22 +187,22 @@ pnpm install
 pnpm build
 
 # 本地安装到 dsh-tui
-dsh plugin --profile dsh-tui add "file:../dsh-tui-plugin-dev"
+dsh plugin --profile dsh-tui add "file:../dsh-tui-skill-dev"
 
 # 重启 TUI 验证
 dsh-tui
-/skill  # 应该看到 dsh-tui-plugin-dev
-/dsh-tui-plugin-dev  # 测试触发
+/skill  # 应该看到 dsh-tui-skill-dev
+/dsh-tui-skill-dev  # 测试触发
 ```
 
 ### 卸载
 
 ```bash
 # 从 profile 卸载（先卸载，再删本地源码）
-dsh plugin --profile dsh-tui remove dsh-tui-plugin-dev
+dsh plugin --profile dsh-tui remove dsh-tui-skill-dev
 
 # 可选：删除本地源码目录
-rm -rf dsh-tui-plugin-dev
+rm -rf dsh-tui-skill-dev
 ```
 
 ---
@@ -219,7 +219,7 @@ rm -rf dsh-tui-plugin-dev
 
 ## ⚠️ 局限性与适用范围
 
-本方法论及 `dsh-tui-plugin-dev` 仅适用于 **纯文档型技能的静态迁移**。
+本方法论及 `dsh-tui-skill-dev` 仅适用于 **纯文档型技能的静态迁移**。
 
 ### ✅ 适用场景
 
@@ -255,7 +255,7 @@ rm -rf dsh-tui-plugin-dev
 
 ## 📄 许可证
 
-- **GitHub**: https://github.com/Jensenwgd/dsh-tui-plugin-dev
+- **GitHub**: https://github.com/Jensenwgd/dsh-tui-skill-dev
 - **dsh-TUI 官方**: https://github.com/ccch1mneyyy/dsh-TUI
 - **插件准入指南**: https://github.com/ccch1mneyyy/dsh-TUI/blob/main/tui-profile/docs/plugin-admission-and-development.md
 - **技能接缝文档**: https://github.com/ccch1mneyyy/dsh-TUI/blob/main/docs/plugins.md

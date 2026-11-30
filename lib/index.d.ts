@@ -1,11 +1,11 @@
 /**
- * dsh-tui-plugin-dev: Plugin development guide skill for dsh-TUI.
+ * dsh-tui-skill-dev: Plugin development guide skill for dsh-TUI.
  *
  * Registers the plugin-dev skill into the host skill registry.
- * @module dsh-tui-plugin-dev
+ * @module dsh-tui-skill-dev
  */
 import type { Context } from '@deepseek-ai/cordis';
-export declare const name = "dsh-tui-plugin-dev";
+export declare const name = "dsh-tui-skill-dev";
 /** No configurable knobs; plugin has no settings. */
 export type Config = Record<string, never>;
 /** Empty schema — plugin takes no configuration. */

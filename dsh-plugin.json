@@ -1,6 +1,6 @@
 {
   "$schema": "https://dsh.community/schemas/dsh-plugin-0.15.json",
-  "id": "dsh-tui-plugin-dev",
+  "id": "dsh-tui-skill-dev",
   "name": "dsh-TUI Plugin Development Guide",
   "version": "0.1.0",
   "manifestVersion": "0.15",
