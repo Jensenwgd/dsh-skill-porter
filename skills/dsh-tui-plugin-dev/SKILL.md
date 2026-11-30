@@ -12,6 +12,8 @@ This skill is for **developing dsh-TUI plugins**. It covers the complete plugin 
 Complete reference for building, migrating, and maintaining dsh-TUI plugins. Based on dsh-TUI's official plugin admission guide and real-world migration experience.
 
 > **Note**: This skill itself demonstrates the methodology — it was created using this exact process. Once you have this skill, you can use it to create, migrate, debug, and publish any dsh-TUI plugin without needing the full superpowers suite.
+>
+> **Attribution**: This skill documents patterns discovered during the migration of [obra/superpowers](https://github.com/obra/superpowers) v7.0.2 (MIT License, Copyright © 2025 Jesse Vincent) to dsh-TUI.
 
 ---
 
@@ -463,7 +465,7 @@ whenToUse: Optional trigger guidance
 2. Added `skills/dsh-tui-plugin-dev/SKILL.md` with this content
 3. Used `ctx.get('skills')?.register?.()` for registration
 4. Built with `pnpm build` → `lib/index.js`
-4. Installed via `dsh plugin --profile dsh-tui add file:../dsh-tui-superpowers`
+4. Installed via `dsh plugin --profile dsh-tui add file:../dsh-tui-plugin-dev`
 5. Verified with `/skill` and direct invocation
 
 **Result**: A self-documenting skill that teaches plugin development by example.
