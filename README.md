@@ -67,12 +67,10 @@ dsh-tui
 
 ## 🧪 测试环境
 
-本 skill 在以下环境验证通过：
-
 | 组件 | 版本 |
 |------|------|
 | **dsh-TUI** | `0.20.2` |
-| **dsh-core** | `0.5.0`（技能源 superpowers-dsh，对应 obra/superpowers v7.0.2） |
+| **DSH Core** | `0.2.2-rc.5` |
 
 > 迁移 superpowers v7.0.2 全流程验证通过，15 个技能逐字节与源一致。
 
