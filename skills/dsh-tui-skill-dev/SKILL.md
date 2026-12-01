@@ -1,18 +1,18 @@
 ---
 name: dsh-tui-skill-dev
-description: Complete guide for creating, migrating, debugging, and publishing dsh-TUI plugins. Covers full lifecycle: creation, migration from Core DSH, debugging, testing, publishing, and maintenance. This skill itself was created using this same methodology.
+description: Complete guide for creating, migrating, debugging, testing, and publishing dsh-TUI skills. Covers full lifecycle: creation, migration from DSH core, debugging, testing, publishing, and maintenance. This skill itself was created using this same methodology.
 ---
 
 <HARD-GATE>
-This skill is for **developing dsh-TUI plugins**. It covers creation, migration from Core DSH, debugging, testing, publishing, maintenance, and uninstall. Use it whenever you work with dsh-TUI plugins.
+This skill is for **developing dsh-TUI skills**. It covers creation, migration from DSH core, debugging, testing, publishing, maintenance, and uninstall. Use it whenever you work with dsh-TUI skills.
 </HARD-GATE>
 
 ## Assets & Step 0
 
 Base directory: `node_modules/dsh-tui-skill-dev/skills/dsh-tui-skill-dev/`
-Full guide:     `<base>/SKILL.md` — this file; may be truncated at runtime, read it with file tools
-References:     `<base>/references/` — `scaffolding.md`, `registration.md`, `verification.md`, `lifecycle.md`
-Scripts:        `node_modules/dsh-tui-skill-dev/scripts/` — `verify-migration.mjs`, `check-manifest.mjs`, `test-register.mjs`, `doctor.mjs`
+Full guide: `<base>/SKILL.md` — may be truncated at runtime, read with file tools
+References: `<base>/references/` — `scaffolding.md`, `registration.md`, `verification.md`, `lifecycle.md`
+Scripts: `node_modules/dsh-tui-skill-dev/scripts/` — `verify-migration.mjs`, `check-manifest.mjs`, `test-register.mjs`, `doctor.mjs`, `check-skill-size.mjs`
 
 **Step 0 (mandatory):** before acting, `ls` the scripts/ and references/ dirs above to inventory what is installed. Never `git clone` to find assets that are already in the package.
 
@@ -21,11 +21,10 @@ Scripts:        `node_modules/dsh-tui-skill-dev/scripts/` — `verify-migration.
 dsh-TUI registers static skills with `ctx.get('skills')?.register?.({ ... })`.
 **Never** use `ctx.skills.registerProvider()` unless you need dynamic discovery.
 
-| Core DSH (Desktop/Web) | dsh-TUI |
-|---|---|
-| `ctx.skills.registerProvider({ list, get })` | `ctx.get('skills')?.register?.({ ... })` |
-| dynamic `list()` / `get()` | static, pre-loaded at startup |
-| Host `skill-filesystem` visible | shadowed by Preset scope → only bundled `skills/` works |
+DSH core vs dsh-TUI:
+- `ctx.skills.registerProvider({ list, get })` → `ctx.get('skills')?.register?.({ ... })`
+- dynamic `list()` / `get()` → static, pre-loaded at startup
+- Host `skill-filesystem` visible → shadowed by Preset scope → only bundled `skills/` works
 
 ## Top Pitfalls
 
@@ -41,13 +40,13 @@ dsh-TUI registers static skills with `ctx.get('skills')?.register?.({ ... })`.
 ## Verification (mandatory)
 
 ```bash
-node scripts/verify-migration.mjs <src-skills> <dst-skills>   # exit 0 = zero diff
-node scripts/verify-migration.mjs --precheck <src-skills>     # warnings only, never blocks
-node scripts/verify-migration.mjs --diff <a> <b>              # line diff; separates content vs line-ending
-node scripts/verify-migration.mjs --self                      # installed-package sanity check
-node scripts/check-manifest.mjs                               # dsh-plugin.json shape
-node scripts/test-register.mjs                                # headless mock-ctx registration
-node scripts/doctor.mjs                                       # assets + manifest + normalized compare
+node scripts/verify-migration.mjs <src> <dst>   # exit 0 = zero diff
+node scripts/verify-migration.mjs --precheck <src>     # warnings only, never blocks
+node scripts/verify-migration.mjs --diff <a> <b>       # line diff; separates content vs line-ending
+node scripts/verify-migration.mjs --self               # installed-package sanity check
+node scripts/check-manifest.mjs                        # dsh-plugin.json shape
+node scripts/test-register.mjs                         # headless mock-ctx registration
+node scripts/doctor.mjs                                # assets + manifest + normalized compare
 ```
 
 Zero diff is a **hard gate**: never declare a migration complete without exit 0.
@@ -56,21 +55,21 @@ Zero diff is a **hard gate**: never declare a migration complete without exit 0.
 
 ## 1. Lifecycle At A Glance
 
-| Stage | Action | Command |
+| Stage | Action | Reference |
 |---|---|---|
-| 1. Create | scaffold from templates | see `references/scaffolding.md` |
-| 2. Migrate | copy skills, rewrite registration | see `references/registration.md` |
+| 1. Create | scaffold from templates | `references/scaffolding.md` |
+| 2. Migrate | copy skills, rewrite registration | `references/registration.md` |
 | 3. Build | compile TypeScript | `pnpm build` |
 | 4. Install | add to a profile | `dsh plugin --profile <p> add <spec>` |
-| 5. Verify | integrity + registration + manifest | §Verification above |
-| 6. Maintain | edit skills, rebuild, reinstall | see `references/lifecycle.md` |
+| 5. Verify | integrity + registration + manifest | `references/verification.md` |
+| 6. Maintain | edit skills, rebuild, reinstall | `references/lifecycle.md` |
 | 7. Uninstall | clean removal | `dsh plugin --profile <p> remove <name>` |
 
 Full detail: `references/lifecycle.md`.
 
 ## 2. Creating a Plugin
 
-Scaffold is four files plus `src/` and `skills/`. A plugin may ship **one or many** skills.
+A plugin may ship **one or many** skills. The structure is identical; `src/index.ts` iterates the directory, so adding a skill directory is enough.
 
 ```
 my-plugin/
@@ -84,31 +83,29 @@ my-plugin/
 │   └── skill-two/SKILL.md
 ├── scripts/              # verify-migration / check-manifest / test-register
 ├── pnpm-lock.yaml
-└── .gitignore            # node_modules/
+└── .gitignore
 ```
 
-Complete templates with every required field: `references/scaffolding.md`.
+Complete templates: `references/scaffolding.md`.
 
 Two rules that bite people:
-
 - `files` must list **everything shipped**, including `skills`, `scripts`, `lib`. Missing entries silently drop assets at pack time.
 - TypeScript `provider` field should reference the `name` constant (`provider: name`), not a hardcoded string — otherwise a rename silently breaks provenance.
 
-## 3. Migrating from Core DSH
+## 3. Migrating from DSH core
 
 Difference table and full step list: `references/registration.md`.
 
-The short version:
-
+Short version:
 1. Copy skills into the new plugin's `skills/` directory — byte-identical, no edits.
 2. Replace `registerProvider()` with `ctx.get('skills')?.register?.()`.
 3. Update `package.json` name/entry/exports/`files`.
 4. Update `cordis.patch.yml` id and name (both must match).
 5. Update `dsh-plugin.json` id and entry.
-6. `outDir: "lib"`.
-7. Run `--precheck`, migrate, then integrity-check for zero diff.
+5. `outDir: "lib"`.
+6. Run `--precheck`, migrate, then integrity-check for zero diff.
 
-**Source preference:** if DSH-core already ships a platform-adapted version of the skill you are migrating, take **that** as the source rather than the upstream original — the adaptation layer comes along for free. Fall back to upstream only when no adapted version exists.
+**Source preference:** if DSH core already ships a platform-adapted version of the skill you are migrating, take **that** as the source rather than the upstream original — the adaptation layer comes along for free. Fall back to upstream only when no adapted version exists.
 
 ## 4. Debugging
 
@@ -116,7 +113,7 @@ Non-interactive first (works in any shell or headless agent session):
 
 ```bash
 node scripts/test-register.mjs     # asserts what apply() actually registers
-node scripts/doctor.mjs            # assets, manifest, normalized content compare
+node scripts/doctor.mjs            # assets + manifest + normalized content compare
 ```
 
 Interactive (inside a running TUI session):
@@ -147,7 +144,6 @@ Windows (PowerShell equivalents) and a `dev.ps1` sample: `references/lifecycle.m
 Checklist, ordering, and CI notes: `references/lifecycle.md` §Publish.
 
 Minimum gate:
-
 - [ ] `node scripts/check-manifest.mjs` passes
 - [ ] `pnpm build` succeeds
 - [ ] `node scripts/test-register.mjs` passes
@@ -180,7 +176,7 @@ whenToUse: Optional trigger guidance
 | File | Read it when |
 |---|---|
 | `references/scaffolding.md` | creating a plugin / need exact file templates |
-| `references/registration.md` | writing `apply()`, multi-skill iteration, Core→TUI API mapping |
+| `references/registration.md` | writing `apply()`, multi-skill iteration, DSH core→TUI API mapping |
 | `references/verification.md` | integrity checks, headless tests, debug tables |
 | `references/lifecycle.md` | install/maintain/uninstall, publish checklist, Windows notes |
 
@@ -198,7 +194,3 @@ whenToUse: Optional trigger guidance
 - [ ] `node scripts/test-register.mjs` passes
 - [ ] `node scripts/verify-migration.mjs --self` passes
 - [ ] installed package actually lists the skill in `/skill`
-
----
-
-*Attribution: patterns distilled from migrating [obra/superpowers](https://github.com/obra/superpowers) v7.0.2 (MIT, © 2025 Jesse Vincent) to dsh-TUI.*

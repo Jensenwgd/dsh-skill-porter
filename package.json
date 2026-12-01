@@ -23,6 +23,7 @@
     "tsconfig.json",
     "skills",
     "scripts",
+    "tests",
     "cordis.patch.yml",
     "dsh-plugin.json"
   ],
