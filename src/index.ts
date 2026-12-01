@@ -54,7 +54,7 @@ export function apply(ctx: Context): void {
         whenToUse: parsed.whenToUse,
         content: parsed.body,
         path: SKILL_PATH,
-        provider: 'dsh-tui-skill-dev',
+        provider: name,
         source: 'bundled',
       })
     })

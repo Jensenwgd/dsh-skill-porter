@@ -1,31 +1,48 @@
 #!/usr/bin/env node
-import { readdir, readFile } from "node:fs/promises"
-import { join, relative } from "node:path"
-import { createHash } from "node:crypto"
+/**
+ * verify-migration.mjs — dsh-TUI plugin asset verification.
+ *
+ * Modes:
+ *   <src> <dst>          byte-level integrity between two skill trees
+ *   --precheck <src>     warn about TUI-hostile patterns (never blocks)
+ *   --diff <a> <b>       line-level diff; separates content from line endings
+ *   --self               verify the installed package's own assets
+ *
+ * Hashes are reported twice: sha256 (raw bytes) and sha256-norm (CRLF→LF
+ * normalized). Cross-channel comparisons — a git checkout on Windows versus a
+ * pnpm install — must use the normalized column, or pure line-ending
+ * differences read as content changes.
+ */
+import { readdir, readFile, stat } from 'node:fs/promises'
+import { join, relative, dirname } from 'node:path'
+import { createHash } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const PKG_ROOT = join(__dirname, '..')
+
+const sha = (buf) => createHash('sha256').update(buf).digest('hex')
+const normalize = (buf) => Buffer.from(buf.toString('utf-8').replace(/\r\n/g, '\n'), 'utf-8')
 
 async function hashFile(file) {
   const buf = await readFile(file)
-  return createHash("sha256").update(buf).digest("hex")
+  return { sha256: sha(buf), sha256Norm: sha(normalize(buf)) }
 }
 
 async function collectFiles(dir) {
   const entries = await readdir(dir, { withFileTypes: true, recursive: true })
   const files = []
   for (const entry of entries) {
-    if (entry.isFile()) {
-      const full = join(entry.parentPath ?? dir, entry.name)
-      const rel = relative(dir, full).replace(/\\/g, "/")
-      const hash = await hashFile(full)
-      files.push({ rel, hash })
-    }
+    if (!entry.isFile()) continue
+    const full = join(entry.parentPath ?? dir, entry.name)
+    const rel = relative(dir, full).replace(/\\/g, '/')
+    files.push({ rel, full, ...(await hashFile(full)) })
   }
   return files.sort((a, b) => a.rel.localeCompare(b.rel))
 }
 
-/**
- * 预检查：只警告，不阻塞
- * 检查可能导致迁移后功能异常的模式
- */
+// ─── precheck ────────────────────────────────────────────────────────────────
+
 async function precheck(sourceDir) {
   const entries = await readdir(sourceDir, { withFileTypes: true, recursive: true })
   const warnings = []
@@ -33,120 +50,262 @@ async function precheck(sourceDir) {
   for (const entry of entries) {
     if (!entry.isFile()) continue
     const full = join(entry.parentPath ?? sourceDir, entry.name)
-    const rel = relative(sourceDir, full).replace(/\\/g, "/")
+    const rel = relative(sourceDir, full).replace(/\\/g, '/')
 
-    // 1. scripts/ 目录
-    if (rel.startsWith("scripts/") || rel.includes("/scripts/")) {
-      warnings.push("⚠️ 发现 scripts/ 目录: " + rel + " — 相对路径脚本在 TUI 中可能失效")
+    if (rel.startsWith('scripts/') || rel.includes('/scripts/')) {
+      warnings.push(`⚠️  scripts/: ${rel} — relative-path scripts may not resolve in TUI`)
+    }
+    if (rel.startsWith('references/') || rel.includes('/references/')) {
+      warnings.push(`⚠️  references/: ${rel} — relative-path references may not resolve in TUI`)
     }
 
-    // 2. references/ 目录
-    if (rel.startsWith("references/") || rel.includes("/references/")) {
-      warnings.push("⚠️ 发现 references/ 目录: " + rel + " — 相对路径引用在 TUI 中可能失效")
-    }
-
-    // 3. SKILL.md 中的相对路径引用
-    if (entry.name === "SKILL.md") {
-      const content = await readFile(full, "utf-8")
-      const relativePathMatches = content.match(/[./]+\/[^\s)]+/g)
-      if (relativePathMatches) {
-        warnings.push("⚠️ " + rel + " 包含相对路径引用: " + relativePathMatches.slice(0, 3).join(", ") + (relativePathMatches.length > 3 ? "..." : "") + " — 相对路径在 TUI 中可能失效")
+    if (entry.name === 'SKILL.md') {
+      const content = await readFile(full, 'utf-8')
+      const refs = content.match(/[./]+\/[^\s)]+/g)
+      if (refs) {
+        const shown = refs.slice(0, 3).join(', ')
+        warnings.push(`⚠️  ${rel}: relative path refs (${shown}${refs.length > 3 ? '…' : ''}) — may not resolve in TUI`)
       }
-
-      // 检查动态行为关键词
-      const dynamicKeywords = ["resourceBase", "动态", "运行时", "registerProvider", "list\\(", "get\\("]
-      for (const kw of dynamicKeywords) {
-        if (new RegExp(kw, "i").test(content)) {
-          warnings.push("⚠️ " + rel + ' 疑似包含动态行为关键词 "' + kw + '" — 可能涉及动态加载，TUI 静态注册不支持')
+      for (const kw of ['resourceBase', '动态', '运行时', 'registerProvider', 'list\\(', 'get\\(']) {
+        if (new RegExp(kw, 'i').test(content)) {
+          warnings.push(`⚠️  ${rel}: dynamic-loading keyword "${kw}" — TUI registers statically`)
           break
         }
       }
     }
 
-    // 4. package.json 中的 scripts
-    if (entry.name === "package.json") {
-      const content = await readFile(full, "utf-8")
+    if (entry.name === 'package.json') {
       try {
-        const pkg = JSON.parse(content)
+        const pkg = JSON.parse(await readFile(full, 'utf-8'))
         if (pkg.scripts && Object.keys(pkg.scripts).length > 0) {
-          warnings.push("⚠️ " + rel + " 包含 scripts 字段 — 可能包含运行时脚本，TUI 技能不支持运行时脚本")
+          warnings.push(`⚠️  ${rel}: has "scripts" field — TUI skills do not run build scripts at load time`)
         }
       } catch {}
     }
   }
 
-  if (warnings.length > 0) {
-    console.log("\n⚠️ 迁移前预检查发现潜在问题（仅警告，不阻塞）：\n")
-    for (const w of warnings) {
-      console.log(w)
-    }
-    console.log("\n⚠️ 以上仅为警告，不阻塞迁移。请确认上述问题是否影响您的技能。\n")
-  } else {
-    console.log("✅ 预检查通过：未发现明显潜在问题\n")
+  if (warnings.length === 0) {
+    console.log('✅ precheck: nothing suspicious\n')
+    return
   }
+  console.log('\n⚠️  precheck warnings (informational, never blocking):\n')
+  for (const w of warnings) console.log(w)
+  console.log('\n⚠️  Warnings only. Migration proceeds; confirm each is irrelevant before ignoring.\n')
 }
 
-async function main() {
-  const args = process.argv.slice(2)
-  const isPrecheck = args.includes("--precheck")
+// ─── integrity ───────────────────────────────────────────────────────────────
 
-  if (isPrecheck) {
-    const sourceDir = args[1]
-    if (!sourceDir) {
-      console.error("Usage: node verify-migration.mjs --precheck <source-skills-dir>")
-      process.exit(1)
+async function integrity(srcDir, dstDir) {
+  const [src, dst] = await Promise.all([collectFiles(srcDir), collectFiles(dstDir)])
+  const srcMap = new Map(src.map((f) => [f.rel, f]))
+  const dstMap = new Map(dst.map((f) => [f.rel, f]))
+
+  let bad = 0
+  for (const [rel, s] of srcMap) {
+    const d = dstMap.get(rel)
+    if (!d) {
+      console.error(`MISSING: ${rel}`)
+      bad++
+    } else if (d.sha256 !== s.sha256) {
+      const eolOnly = d.sha256Norm === s.sha256Norm
+      console.error(`DIFF: ${rel}${eolOnly ? '  (line endings only — content identical)' : ''}`)
+      bad++
     }
-    await precheck(sourceDir)
-    process.exit(0)
+  }
+  for (const rel of dstMap.keys()) {
+    if (!srcMap.has(rel)) {
+      console.error(`EXTRA: ${rel}`)
+      bad++
+    }
+  }
+
+  if (bad) {
+    console.error(`\nFAIL: ${bad} difference(s) across ${src.length} source file(s)`)
+    process.exit(1)
+  }
+  console.log(`PASS: zero differences across ${src.length} file(s)`)
+}
+
+// ─── diff ────────────────────────────────────────────────────────────────────
+
+async function diffFiles(a, b) {
+  const [sa, sb] = await Promise.all([stat(a), stat(b)])
+  if (!sa.isFile() || !sb.isFile()) {
+    console.error('--diff expects two file paths')
+    process.exit(1)
+  }
+
+  const [bufA, bufB] = await Promise.all([readFile(a), readFile(b)])
+  const sameBytes = sha(bufA) === sha(bufB)
+  const sameNorm = sha(normalize(bufA)) === sha(normalize(bufB))
+
+  console.log(`a: ${a}`)
+  console.log(`b: ${b}`)
+  console.log(`bytes:    ${bufA.length} vs ${bufB.length}`)
+  console.log(`sha256:   ${sha(bufA)}`)
+  console.log(`          ${sha(bufB)}`)
+  console.log(`sha256-norm: ${sha(normalize(bufA))}`)
+  console.log(`             ${sha(normalize(bufB))}`)
+
+  if (sameBytes) {
+    console.log('\nIDENTICAL: byte-for-byte equal')
+    return
+  }
+  if (sameNorm) {
+    console.log('\nLINE-ENDINGS ONLY: content identical after CRLF→LF normalization')
     return
   }
 
-  // 完整性检查（原有逻辑）
-  const [, , sourceDir, migratedDir] = process.argv
-  if (!sourceDir || !migratedDir) {
-    console.error("Usage: node verify-migration.mjs [--precheck <source-skills-dir>] | <source-skills-dir> <migrated-skills-dir>")
-    process.exit(1)
-  }
+  const la = bufA.toString('utf-8').replace(/\r\n/g, '\n').split('\n')
+  const lb = bufB.toString('utf-8').replace(/\r\n/g, '\n').split('\n')
+  const max = Math.max(la.length, lb.length)
+  let shown = 0
 
-  const [srcFiles, dstFiles] = await Promise.all([
-    collectFiles(sourceDir),
-    collectFiles(migratedDir),
-  ])
-
-  const srcMap = new Map(srcFiles.map(f => [f.rel, f.hash]))
-  const dstMap = new Map(dstFiles.map(f => [f.rel, f.hash]))
-
-  let hasError = false
-
-  // 检查缺失
-  for (const [rel, hash] of srcMap) {
-    if (!dstMap.has(rel)) {
-      console.error("MISSING: " + rel)
-      hasError = true
-    } else if (dstMap.get(rel) !== hash) {
-      console.error("DIFF: " + rel)
-      hasError = true
+  console.log('\nCONTENT DIFFERS:')
+  for (let i = 0; i < max; i++) {
+    if (la[i] === lb[i]) continue
+    if (shown++ >= 40) {
+      console.log('  … (truncated)')
+      break
     }
+    console.log(`  line ${i + 1}:`)
+    console.log(`    a: ${la[i] === undefined ? '<absent>' : JSON.stringify(la[i])}`)
+    console.log(`    b: ${lb[i] === undefined ? '<absent>' : JSON.stringify(lb[i])}`)
   }
-
-  // 检查多余
-  for (const rel of dstMap.keys()) {
-    if (!srcMap.has(rel)) {
-      console.error("EXTRA: " + rel)
-      hasError = true
-    }
-  }
-
-  if (hasError) {
-    console.error("\n完整性检查失败：存在差异")
-    process.exit(1)
-  } else {
-    console.log("完整性检查通过：零差异")
-    process.exit(0)
-  }
+  process.exit(1)
 }
 
-main().catch(e => {
+// ─── self ────────────────────────────────────────────────────────────────────
+
+async function selfCheck() {
+  const failures = []
+
+  const need = async (p, label) => {
+    try {
+      await stat(join(PKG_ROOT, p))
+    } catch {
+      failures.push(`missing ${label}: ${p}`)
+    }
+  }
+
+  await need('package.json', 'manifest')
+  await need('cordis.patch.yml', 'patch')
+  await need('dsh-plugin.json', 'manifest')
+  await need('lib/index.js', 'build output')
+  await need('skills', 'skills dir')
+
+  // package.json files whitelist must cover shipped assets
+  let pkg = null
+  try {
+    pkg = JSON.parse(await readFile(join(PKG_ROOT, 'package.json'), 'utf-8'))
+  } catch {
+    failures.push('package.json is not valid JSON')
+  }
+
+  if (pkg?.files) {
+    for (const required of ['lib', 'skills', 'cordis.patch.yml', 'dsh-plugin.json']) {
+      if (!pkg.files.includes(required)) {
+        failures.push(`package.json "files" is missing "${required}" — it will not be packed`)
+      }
+    }
+  } else if (pkg) {
+    failures.push('package.json has no "files" whitelist')
+  }
+
+  // every skills/<dir>/SKILL.md must exist and carry frontmatter
+  try {
+    const skillDirs = (await readdir(join(PKG_ROOT, 'skills'), { withFileTypes: true }))
+      .filter((e) => e.isDirectory())
+    if (skillDirs.length === 0) failures.push('skills/ contains no skill directories')
+
+    for (const dir of skillDirs) {
+      const p = join(PKG_ROOT, 'skills', dir.name, 'SKILL.md')
+      try {
+        const content = await readFile(p, 'utf-8')
+        if (!/^---[\r\n]/.test(content)) failures.push(`skills/${dir.name}/SKILL.md has no frontmatter`)
+        const nm = content.match(/^---[\r\n]+[\s\S]*?^name:\s*(.+)$/m)
+        if (!nm) failures.push(`skills/${dir.name}/SKILL.md has no name field`)
+        else if (nm[1].trim() !== dir.name) {
+          failures.push(`skills/${dir.name}/SKILL.md name "${nm[1].trim()}" != directory "${dir.name}"`)
+        }
+      } catch {
+        failures.push(`skills/${dir.name}/SKILL.md is missing`)
+      }
+    }
+  } catch {
+    failures.push('skills/ is not readable')
+  }
+
+  // cordis.patch.yml id/name must match package name
+  if (pkg) {
+    try {
+      const patch = await readFile(join(PKG_ROOT, 'cordis.patch.yml'), 'utf-8')
+      const names = [...patch.matchAll(/^\s*(?:id|name):\s*(\S+)\s*$/gm)].map((m) => m[1])
+      for (const n of names) {
+        if (n !== pkg.name) failures.push(`cordis.patch.yml references "${n}" but package name is "${pkg.name}"`)
+      }
+    } catch {
+      failures.push('cordis.patch.yml is unreadable')
+    }
+  }
+
+  // .gitattributes should pin LF
+  try {
+    const ga = await readFile(join(PKG_ROOT, '.gitattributes'), 'utf-8')
+    if (!/eol=lf/.test(ga)) failures.push('.gitattributes does not force eol=lf')
+  } catch {
+    failures.push('.gitattributes is missing (line endings may diverge across platforms)')
+  }
+
+  if (failures.length) {
+    console.error(`FAIL: ${failures.length} issue(s) in the installed package\n`)
+    for (const f of failures) console.error(`  - ${f}`)
+    process.exit(1)
+  }
+  console.log('PASS: installed package assets complete')
+}
+
+// ─── main ────────────────────────────────────────────────────────────────────
+
+async function main() {
+  const args = process.argv.slice(2)
+
+  if (args[0] === '--precheck') {
+    if (!args[1]) {
+      console.error('Usage: node verify-migration.mjs --precheck <source-skills-dir>')
+      process.exit(1)
+    }
+    await precheck(args[1])
+    process.exit(0)
+  }
+
+  if (args[0] === '--diff') {
+    if (!args[1] || !args[2]) {
+      console.error('Usage: node verify-migration.mjs --diff <file-a> <file-b>')
+      process.exit(1)
+    }
+    await diffFiles(args[1], args[2])
+    process.exit(0)
+  }
+
+  if (args[0] === '--self') {
+    await selfCheck()
+    process.exit(0)
+  }
+
+  const [srcDir, dstDir] = args
+  if (!srcDir || !dstDir) {
+    console.error('Usage:')
+    console.error('  node verify-migration.mjs <source-skills-dir> <migrated-skills-dir>')
+    console.error('  node verify-migration.mjs --precheck <source-skills-dir>')
+    console.error('  node verify-migration.mjs --diff <file-a> <file-b>')
+    console.error('  node verify-migration.mjs --self')
+    process.exit(1)
+  }
+  await integrity(srcDir, dstDir)
+}
+
+main().catch((e) => {
   console.error(e)
   process.exit(1)
 })

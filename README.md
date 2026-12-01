@@ -63,6 +63,18 @@ dsh-tui
 /dsh-tui-skill-dev  # 查看插件开发指南
 ```
 
+### 非交互验证（headless / CI）
+
+斜杠命令敲不进 CI，也敲不进 headless agent 会话。装好后先跑这几条：
+
+```bash
+node scripts/doctor.mjs                        # 四合一健康检查
+node scripts/verify-migration.mjs --self       # 安装包资产完整性
+node scripts/check-manifest.mjs                # manifest v0.15 形状
+node scripts/check-skill-size.mjs               # SKILL.md 幸存区布局契约
+node scripts/test-register.mjs                 # mock-ctx 无头注册测试
+```
+
 ---
 
 ## 🧪 测试环境
@@ -73,6 +85,34 @@ dsh-tui
 | **DSH Core** | `0.2.2-rc.5` |
 
 > 迁移 superpowers v7.0.2 全流程验证通过，15 个技能逐字节与源一致。
+
+---
+
+## 🔍 验证脚本
+
+插件自带 5 个脚本，装好后即可在安装包里直接跑，无需 clone：
+
+| 脚本 | 用途 |
+|------|------|
+| `verify-migration.mjs <src> <dst>` | 两棵技能树字节级完整性校验（exit 0 = 零差异） |
+| `verify-migration.mjs --precheck <src>` | 迁移前扫描 TUI 不友好模式，**只警告不阻塞** |
+| `verify-migration.mjs --diff <a> <b>` | 行级差异，区分「内容不同」与「仅行尾不同」 |
+| `verify-migration.mjs --self` | 安装包自身资产完整性 |
+| `check-manifest.mjs` | `dsh-plugin.json` 是否符合 v0.15 |
+| `check-skill-size.mjs` | SKILL.md 是否满足截断幸存区布局契约 |
+| `test-register.mjs` | 无头 mock-ctx 注册测试 |
+| `doctor.mjs` | 上述检查一次性全跑 |
+
+### 行尾陷阱
+
+同一份内容在 Windows 上可能有两种字节形态：git checkout 默认 CRLF，pnpm 安装保持 LF。直接比 SHA256 会误报「仓库比安装版新」。
+
+```bash
+node scripts/verify-migration.mjs --diff <a> <b>
+# 输出 LINE-ENDINGS ONLY → 内容相同，只是行尾不同
+```
+
+仓库已加 `.gitattributes`（`* text=auto eol=lf`）从源头消除歧义；脚本同时输出 `sha256` 与 `sha256-norm`（CRLF→LF 归一化）两列，跨渠道比对请用 normalized。
 
 ---
 
@@ -183,8 +223,8 @@ cd dsh-tui-skill-dev
 # 安装依赖
 pnpm install
 
-# 构建
-pnpm build
+# 构建 + 一键验证（资产/manifest/布局/无头注册）
+pnpm verify
 
 # 本地安装到 dsh-tui
 dsh plugin --profile dsh-tui add "file:../dsh-tui-skill-dev"
@@ -194,6 +234,15 @@ dsh-tui
 /skill  # 应该看到 dsh-tui-skill-dev
 /dsh-tui-skill-dev  # 测试触发
 ```
+
+Windows 一键开发脚本（构建 + 重装 + 验证）：
+
+```powershell
+.\dev.ps1              # 默认 profile dsh-tui
+.\dev.ps1 -Profile x   # 其他 profile
+```
+
+发布包内含 `src/` 与 `tsconfig.json`——不看仓库也能审计源码、就地改技能后 `pnpm build` 重建。
 
 ### 卸载
 
@@ -210,10 +259,12 @@ rm -rf dsh-tui-skill-dev
 ## 📋 发布清单
 
 - [ ] `pnpm build` 成功
-- [ ] `node scripts/check-manifest.mjs` 通过
-- [ ] 版本号更新 (`package.json` + `dsh-plugin.json`)
+- [ ] `pnpm verify` 全过（资产 / manifest / 布局 / 无头注册）
+- [ ] `node scripts/verify-migration.mjs <src> <dst>` exit 0（迁移场景）
+- [ ] `npm pack --dry-run` 文件清单正确
+- [ ] 版本号三处同步（`package.json` + `dsh-plugin.json` + git tag）
+- [ ] `lib/` 已提交，让使用方无需构建即可运行
 - [ ] `git tag v0.x.x && git push origin main --tags`
-- [ ] CI/CD 自动发布到 npm
 
 ---
 

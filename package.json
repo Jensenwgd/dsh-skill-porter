@@ -19,6 +19,8 @@
   },
   "files": [
     "lib",
+    "src",
+    "tsconfig.json",
     "skills",
     "scripts",
     "cordis.patch.yml",
@@ -32,7 +34,12 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "check": "node scripts/check-manifest.mjs"
+    "check": "node scripts/check-manifest.mjs",
+    "check:layout": "node scripts/check-skill-size.mjs",
+    "test": "node scripts/test-register.mjs",
+    "self": "node scripts/verify-migration.mjs --self",
+    "doctor": "node scripts/doctor.mjs",
+    "verify": "node scripts/doctor.mjs"
   },
   "license": "MIT",
   "dsh": {
