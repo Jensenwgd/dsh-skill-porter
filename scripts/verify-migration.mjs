@@ -249,12 +249,23 @@ async function selfCheck() {
     }
   }
 
-  // .gitattributes should pin LF
+  // .gitattributes should pin LF — but it only matters in a git checkout.
+  // An installed package has no .git and no line-ending conversion, so the
+  // requirement is not applicable there.
+  let inGitRepo = true
   try {
-    const ga = await readFile(join(PKG_ROOT, '.gitattributes'), 'utf-8')
-    if (!/eol=lf/.test(ga)) failures.push('.gitattributes does not force eol=lf')
+    await stat(join(PKG_ROOT, '.git'))
   } catch {
-    failures.push('.gitattributes is missing (line endings may diverge across platforms)')
+    inGitRepo = false
+  }
+
+  if (inGitRepo) {
+    try {
+      const ga = await readFile(join(PKG_ROOT, '.gitattributes'), 'utf-8')
+      if (!/eol=lf/.test(ga)) failures.push('.gitattributes does not force eol=lf')
+    } catch {
+      failures.push('.gitattributes is missing (line endings may diverge across platforms)')
+    }
   }
 
   if (failures.length) {
