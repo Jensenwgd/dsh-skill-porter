@@ -14,24 +14,24 @@ dsh-TUI 为了极致的终端体验和性能，**去掉了 `dsh-base` 完整运�
 
 | 问题 | 根源 |
 |------|------|
-| **Core DSH 插件不能用** | TUI 没有 `ctx.agents`/`ctx.tools`/`ctx.llm` 等 core 服务 |
+| **DSH Core 插件不能用** | TUI 没有 `ctx.agents`/`ctx.tools`/`ctx.llm` 等 core 服务 |
 | **官方插件生态断层** | 几百个 Core 插件（superpowers、remote、context...）无法直接用 |
 | **技能注册机制完全不同** | Core 用 `registerProvider()`，TUI 用 `registry.register()` |
 | **Preset 层遮蔽 Host 层** | 用户级技能目录无效，插件技能也受影响 |
 
-**结果：想用 Core DSH 的成熟技能/插件，在 TUI 里得重新适配。**
+**结果：想用 DSH Core 的成熟技能/插件，在 TUI 里得重新适配。**
 
 ---
 
 ### 这个 skill 解决什么问题
 
-**把 Core DSH 的技能/插件迁移到 TUI 的方法论工具化。**
+**把 DSH Core 的技能/插件迁移到 TUI 的方法论工具化。**
 
 装上这个 skill，你可以：
 
 | 场景 | 用法 |
 |------|------|
-| **迁移 Core DSH 技能到 TUI** | `/dsh-tui-skill-dev` → 给出迁移步骤、API 对照、避坑清单 |
+| **迁移 DSH Core 技能到 TUI** | `/dsh-tui-skill-dev` → 给出迁移步骤、API 对照、避坑清单 |
 | **在 TUI 创建全新插件** | `/dsh-tui-skill-dev` → 给出标准结构、配置模板、注册代码 |
 | **调试插件不加载** | `/dsh-tui-skill-dev` → 给出调试清单、验证命令、常见报错对照 |
 | **发布插件** | `/dsh-tui-skill-dev` → 给出预发布清单、版本管理、CI/CD 配置 |
@@ -84,7 +84,7 @@ node scripts/test-register.mjs                 # mock-ctx 无头注册测试
 | **dsh-TUI** | `0.20.2` |
 | **DSH Core** | `0.2.2-rc.5` |
 
-> 迁移 superpowers v7.0.2 全流程验证通过，15 个技能逐字节与源一致。
+> 迁移 superpowers v0.5.0 全流程验证通过，15 个技能逐字节与源一致。
 
 ---
 
@@ -122,7 +122,7 @@ node scripts/verify-migration.mjs --diff <a> <b>
 你：「用 dsh-tui-skill-dev skill 帮我创建一个新插件」
 模型：[给出标准结构、配置模板、注册代码模板]
 
-你：「用 dsh-tui-skill-dev skill 帮我把 Core DSH 最新的 superpowers 迁移到 TUI」
+你：「用 dsh-tui-skill-dev skill 帮我把 DSH Core 最新的 superpowers 迁移到 TUI」
 模型：[给出迁移清单、API 对照表、避坑指南]
 
 你：「用 dsh-tui-skill-dev skill 帮我调试插件为什么不加载」
@@ -131,9 +131,9 @@ node scripts/verify-migration.mjs --diff <a> <b>
 
 ### 实际产物：TUI 版 Superpowers
 
-上面第二个例子不是假想——**我们真的用这个方法把 Core DSH 的 `superpowers` v7.0.2 迁移到了 TUI**，产物就是：
+上面第二个例子不是假想——**我们真的用这个方法把 DSH Core 的 `superpowers` v0.5.0 迁移到了 TUI**，产物就是：
 
-**[dsh-tui-superpowers](https://github.com/Jensenwgd/dsh-tui-superpowers)** — 15 个纯 superpowers 技能（brainstorming、TDD、systematic-debugging、writing-plans、code review 等），从 obra/superpowers v7.0.2 移植。
+**[dsh-tui-superpowers](https://github.com/Jensenwgd/dsh-tui-superpowers)** — 15 个纯 superpowers 技能（brainstorming、TDD、systematic-debugging、writing-plans、code review 等），从 DSH Core 适配版 superpowers v0.5.0 移植。
 
 **想直接用？** 一条命令：
 
@@ -141,7 +141,7 @@ node scripts/verify-migration.mjs --diff <a> <b>
 dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpowers.git
 ```
 
-重启 TUI 后 `/skill` 即可看到 15 个技能。这就是这个 skill 指导迁移出来的成品——你可以照搬这个路径，迁移你想要的任何 Core DSH 技能。
+重启 TUI 后 `/skill` 即可看到 15 个技能。这就是这个 skill 指导迁移出来的成品——你可以照搬这个路径，迁移你想要的任何 DSH Core 技能。
 
 ---
 
@@ -150,7 +150,7 @@ dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpower
 | 章节 | 内容 |
 |------|------|
 | **创建插件** | 标准结构、package.json、cordis.patch.yml、tsconfig.json、src/index.ts 模板 |
-| **迁移指南** | Core DSH → TUI 关键差异对照、迁移步骤、避坑清单 |
+| **迁移指南** | DSH Core → TUI 关键差异对照、迁移步骤、避坑清单 |
 | **调试指南** | 验证命令、调试清单、常见报错对照表 |
 | **测试指南** | 本地开发工作流、自动化构建脚本 |
 | **发布指南** | 预发布清单、版本管理、CI/CD 配置 |
@@ -160,7 +160,7 @@ dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpower
 
 ## 🔑 核心差异速查
 
-| Core DSH | dsh-TUI |
+| DSH Core | dsh-TUI |
 |----------|---------|
 | `ctx.skills.registerProvider({ list, get })` | `ctx.get('skills')?.register?.({...})` |
 | 动态 Provider | 静态直接注册 |
@@ -188,9 +188,9 @@ dsh-tui
 
 ---
 
-## 📋 迁移 Core DSH 插件到 TUI 核心差异
+## 📋 迁移 DSH Core 插件到 TUI 核心差异
 
-| Core DSH | dsh-TUI | 操作 |
+| DSH Core | dsh-TUI | 操作 |
 |----------|---------|------|
 | `ctx.skills.registerProvider({ list, get })` | `ctx.get('skills')?.register?.({...})` | 替换 Provider 为直接注册 |
 | `skill-filesystem` 在 Host 层 | 被 Preset 遮蔽 | 使用插件自带 `skills/` 目录 |
@@ -292,7 +292,7 @@ rm -rf dsh-tui-skill-dev
 
 ### 核心差异对比
 
-| 特性 | Core DSH (`registerProvider`) | dsh-TUI (`registry.register`) |
+| 特性 | DSH Core (`registerProvider`) | dsh-TUI (`registry.register`) |
 |------|-------------------------------|-------------------------------|
 | 注册方式 | 动态 Provider (`list`/`get`) | 静态直接注册 |
 | `resourceBase` | 支持 | 不支持 |

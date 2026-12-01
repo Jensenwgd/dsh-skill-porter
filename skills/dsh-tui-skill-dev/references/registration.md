@@ -1,11 +1,11 @@
 # Registration & Migration
 
-How dsh-TUI discovers skills, and how to convert a Core DSH plugin.
+How dsh-TUI discovers skills, and how to convert a DSH Core plugin.
 
 ## The One Thing That Matters
 
 ```typescript
-// Core DSH (Desktop / Web)
+// DSH Core (Desktop / Web)
 ctx.skills.registerProvider({
   list: () => [...],
   get: (name) => ...,
@@ -29,7 +29,7 @@ Practical consequence: a plugin cannot rely on "the user already has these skill
 
 ## Migration Checklist
 
-| Step | Core DSH | dsh-TUI | Action |
+| Step | DSH Core | dsh-TUI | Action |
 |---|---|---|---|
 | 1 | `ctx.skills.registerProvider({ list, get })` | `ctx.get('skills')?.register?.()` | replace provider with direct registration |
 | 2 | `skill-filesystem` in Host layer | shadowed by Preset | bundle `skills/` inside the plugin |

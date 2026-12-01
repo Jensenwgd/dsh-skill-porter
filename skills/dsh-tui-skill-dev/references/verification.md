@@ -108,7 +108,7 @@ Run in this order; stop at the first failure.
 | `Module not found` on import | `outDir: "lib/types"` | set `outDir: "lib"` |
 | skills missing from the installed package | not in `files` | add `skills` (and `scripts`) to `files` |
 | `Property 'skills' does not exist on Context` | missing types | `ctx.get('skills')` is untyped; cast or import `SkillRegistry` from `@deepseek-ai/dsh-skill` |
-| `registerProvider is not a function` | Core DSH API in TUI | use `ctx.get('skills')?.register?.()` |
+| `registerProvider is not a function` | DSH Core API in TUI | use `ctx.get('skills')?.register?.()` |
 | DSH refuses to start | duplicate `config:` key in YAML | remove the duplicate; YAML forbids it |
 | "repo newer than installed" but content looks same | CRLF vs LF | compare `sha256-norm` or run `--diff` |
 | first-screen content missing at runtime | SKILL.md truncated at load | keep rules/paths in the first ~40 lines, push prose to `references/` |
