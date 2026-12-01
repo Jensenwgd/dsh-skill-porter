@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Manifest check
+        run: node scripts/check-manifest.mjs
+
+      - name: Layout contract (skill-size)
+        run: node scripts/check-skill-size.mjs
+
+      - name: Headless registration test
+        run: node scripts/test-register.mjs
+
+      - name: Self verification
+        run: node scripts/verify-migration.mjs --self
+
+      - name: Full doctor check
+        run: node scripts/doctor.mjs
+
+      - name: Publish gates
+        run: node tests/run-gates.mjs
+
+      - name: Dry-run pack
+        run: npm pack --dry-run
+
+  windows-verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+          run_install: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: Core verification (PowerShell)
+        shell: pwsh
+        run: |
+          node scripts/check-manifest.mjs
+          node scripts/check-skill-size.mjs
+          node scripts/test-register.mjs
+          node scripts/verify-migration.mjs --self
+          node scripts/doctor.mjs
+          node tests/run-gates.mjs
+          npm pack --dry-run
