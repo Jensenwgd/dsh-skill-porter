@@ -2,7 +2,7 @@
 
 > **Get a skill working in dsh-TUI — by shipping it as a plugin.**
 
-**在 dsh-TUI 里用上 skill——通过插件方式装进来。** dsh-TUI 默认不自动发现外部技能，技能必须以插件形式注册；本指南：把 DSH（或别处、或自己创建的）技能打包成 TUI 插件，从而在 TUI 上可以使用 skill。
+**在 dsh-TUI 里用上 skill——通过插件方式装进来。** dsh-TUI 默认不自动发现外部技能，技能必须以插件形式注册；本指南：把 DSH Core（或别处、或自己创建的）技能打包成 TUI 插件，从而在 TUI 上可以使用 skill。
 
 ---
 
