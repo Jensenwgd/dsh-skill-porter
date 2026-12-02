@@ -153,6 +153,19 @@ node scripts/test-register.mjs                 # mock-ctx 无头注册测试
 node scripts/check-registration-sync.mjs       # 同步注册回归门
 ```
 
+## ⚠️ Porter 的边界与局限性
+
+skill Porter 只做一件事：**把你已经准备好的 skill 目录，打包成 dsh-TUI 插件，注册进 TUI，验证通过后就能在 `/skill` 里看到。**
+
+它**不做** skill 内容方面的任何适配或增强：
+
+- 不修改你 skill 的 `SKILL.md` 正文；
+- 不改动 skill 的逻辑、提示词、工具定义；
+- 不把 Core 里的特性“移植”到 TUI 里；
+- 不保证被迁移的 skill 在 TUI 上一定能工作——能不能用，取决于 skill 本身和 TUI 的兼容性，那是你的事。
+
+Porter 的职责到此为止。你负责 skill 是什么、来自哪里、能不能工作；Porter 负责把它注册成一个 dsh-TUI 插件，完事儿。
+
 ## 🤖 给 AI Agent 的提示词示例
 
 **Agent 是什么？**
