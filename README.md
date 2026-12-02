@@ -39,7 +39,7 @@ dsh-TUI 在 `dsh-base` 之上打**减法补丁**：core 服务（`ctx.agents`/`c
 | 场景 | 用法 |
 |------|------|
 | **迁移 DSH Core 技能到 TUI** | `/dsh-tui-skill-porter` → 给出迁移步骤、API 对照、避坑清单 |
-| **在 TUI 创建全新插件** | `/dsh-tui-skill-porter` → 给出标准结构、配置模板、注册代码 |
+| **把已有 skill 注册成 TUI 插件** | `/dsh-tui-skill-porter` → 技能目录 → 插件结构 → 注册验证 |
 | **调试插件不加载** | `/dsh-tui-skill-porter` → 给出调试清单、验证命令、常见报错对照 |
 | **发布插件** | `/dsh-tui-skill-porter` → 给出预发布清单、版本管理、CI/CD 配置 |
 
@@ -175,16 +175,18 @@ skill Porter **本身不自动从网上抓取 skill**——它只负责把你已
 6. 重启 TUI，确认 /skill 里能看到 superpowers。
 ```
 
-### 示例 2：创建一个全新的技能插件
+### 示例 2：迁移已有 skill（包括你自己写的）
 
 ```
-请帮我用 dsh-tui-skill-porter 在 TUI 里创建一个新的 skill 插件。
+请帮我用 dsh-tui-skill-porter 把一个已有的 skill 注册成 dsh-TUI 插件。
 
 步骤：
-1. 按 references/scaffolding.md 创建标准插件结构（package.json、cordis.patch.yml、dsh-plugin.json、tsconfig.json、src/index.ts、skills/ 目录）；
-2. 把我的 skill 文件放进 skills/ 子目录；
-3. 跑 pnpm build 和 node scripts/doctor.mjs 验证；
-4. 指导我用 dsh plugin --profile dsh-tui add 安装。
+1. 确认你的 skill 目录里有 SKILL.md，顶部带 name、description、whenToUse frontmatter；
+2. 把整个 skill 目录复制到本插件的 skills/<skill-name>/ 下，保持字节一致；
+3. 运行 pnpm build；
+4. 跑完整的验证：node scripts/verify-migration.mjs --self、check-manifest、test-register、doctor；
+5. 跑完 dsh plugin --profile dsh-tui add "file:$(pwd)" 安装到 TUI；
+6. 重启 TUI，确认 /skill 里能看到这个 skill。
 ```
 
 ### 示例 3：调试已安装插件不加载
@@ -253,11 +255,11 @@ node scripts/verify-migration.mjs --diff <a> <b>
 装好后，`dsh-tui-skill-porter` skill 即可在 TUI 会话中正常使用，例如：
 
 ```
-你：「用 dsh-tui-skill-porter skill 帮我创建一个新插件」
-模型：[给出标准结构、配置模板、注册代码模板]
-
 你：「用 dsh-tui-skill-porter skill 帮我把 DSH Core 最新的 superpowers 迁移到 TUI」
 模型：[给出迁移清单、API 对照表、避坑指南]
+
+你：「用 dsh-tui-skill-porter skill 把我已有的 skill 注册成 TUI 插件，并验证能不能加载」
+模型：[给出注册步骤、验证命令、常见报错对照]
 
 你：「用 dsh-tui-skill-porter skill 帮我调试插件为什么不加载」
 模型：[给出调试清单、验证命令、常见报错对照表]
@@ -283,7 +285,7 @@ dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpower
 
 | 章节 | 内容 |
 |------|------|
-| **创建插件** | 标准结构、package.json、cordis.patch.yml、tsconfig.json、src/index.ts 模板 |
+| **迁移 skill 到插件** | 技能目录 → 插件结构 → 注册验证 |
 | **迁移指南** | DSH Core → TUI 关键差异对照、迁移步骤、避坑清单 |
 | **调试指南** | 验证命令、调试清单、常见报错对照表 |
 | **测试指南** | 本地开发工作流、自动化构建脚本 |
@@ -310,26 +312,6 @@ dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpower
 | 代码量 | 少（读目录循环注册） | 中（照抄官方 `dsh-superpowers-preset/lib/skills.js` 结构） |
 
 `dsh-tui-superpowers` 现走路线 B；本仓库（`dsh-tui-skill-porter`）保留路线 A 的静态模板作对照示例。
-
----
-
-## 🚀 快速开始：创建新插件
-
-```bash
-# 1. 从模板创建
-git clone https://github.com/dsh-tui-ecosystem/plugin-template my-plugin
-cd my-plugin
-
-# 2. 修改 package.json、dsh-plugin.json、cordis.patch.yml 中的名称
-
-# 3. 安装依赖并构建
-pnpm install
-pnpm build
-
-# 4. 本地安装测试
-dsh plugin --profile dsh-tui add "file:../my-plugin"
-dsh-tui
-```
 
 ---
 
@@ -471,7 +453,7 @@ dsh plugin --profile dsh-tui add "file:~/path/to/dsh-tui-skill-porter"
 - ~~"Core 用 `registerProvider()`，TUI 只能用 `register()`"~~ → 两个入口在 TUI 上**都存在**，是同一 registry 的两套入口
 - ~~"Preset 层遮蔽 Host 层（整体失效）"~~ → 仅**同名**技能时最近层条目胜出，不是整个 Host 层失效
 
-保留有效的踩坑记录：pnpm 审批、`allowBuilds`、`ERR_PNPM_NO_AGENT_SKILLS_DIR`、行尾陷阱、创建新插件的脚手架流程。
+保留有效的踩坑记录：pnpm 审批、`allowBuilds`、`ERR_PNPM_NO_AGENT_SKILLS_DIR`、行尾陷阱。
 
 ---
 
