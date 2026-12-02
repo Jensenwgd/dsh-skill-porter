@@ -1,7 +1,7 @@
 {
   "name": "dsh-tui-skill-dev",
   "version": "0.1.0",
-  "description": "Complete guide for creating, migrating, debugging, and publishing dsh-TUI plugins. Covers full lifecycle: creation, migration from DSH Core, debugging, testing, publishing, and maintenance.",
+  "description": "Get a skill working in dsh-TUI by shipping it as a plugin: package a skill (e.g. from DSH Core) as a dsh-TUI plugin, register it, verify it, and publish it. dsh-TUI does not auto-discover skills.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Jensenwgd/dsh-tui-skill-dev.git"

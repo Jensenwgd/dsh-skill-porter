@@ -52,9 +52,11 @@ Choose by **skill shape**, not by "Core vs TUI":
 
 ## Layers: Only Same-Name Shadows
 
-The registry is host + per-scope layered; **the nearest layer's entry wins a duplicate skill name outright**. It does **not** hide the whole Host layer: user-level skill directories (`~/.dsh/skills/`) still resolve when no plugin claims that name.
+The registry is host + per-scope layered; **the nearest layer's entry wins a duplicate skill name outright**. It does **not** hide the whole Host layer: when both layers register a same-named skill, the nearer one wins and the Host entry is shadowed (not deleted).
 
-Practical consequence: bundle the skills under the plugin's own `skills/` so provenance is explicit — but do not claim "host skills are invisible", that was wrong.
+Caveat on directory discovery: that precedence is about *registered* entries. In dsh-TUI's default preset `skill-filesystem` is disabled, so files dropped in `~/.dsh/skills/` (or `~/.agents/skills/`, project `.agents/skills/`) are **not** auto-registered — there is nothing to shadow until a plugin registers the skill. Do not claim "user skill dirs just work"; they only work where `skill-filesystem` is enabled (e.g. a DSH Core profile).
+
+Practical consequence: bundle the skills under the plugin's own `skills/` so provenance is explicit.
 
 ## Step-by-step (both routes)
 

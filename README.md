@@ -1,8 +1,8 @@
 # dsh-tui-skill-dev
 
-> **dsh-TUI Plugin Development Guide** — Complete guide for creating, migrating, debugging, and publishing dsh-TUI plugins.
+> **Get a skill working in dsh-TUI — by shipping it as a plugin.**
 
-**dsh-TUI 插件开发全生命周期指南** — 创建、迁移、调试、测试、发布、维护全覆盖。
+**在 dsh-TUI 里用上 skill——通过插件方式装进来。** dsh-TUI 默认不自动发现外部技能，技能必须以插件形式注册；本指南=把 DSH Core（或别处）的技能打包成 TUI 插件，或从零做一个技能插件的完整方法。
 
 ---
 

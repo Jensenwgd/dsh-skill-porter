@@ -1,9 +1,9 @@
 ---
 name: dsh-tui-skill-dev
-description: Complete guide for creating, migrating, debugging, testing, and publishing dsh-TUI skills.
+description: Get a skill working inside dsh-TUI by shipping it as a plugin. Use when a skill from DSH Core (or elsewhere) is not visible in dsh-TUI, or when packaging/creating a skill as a dsh-TUI plugin and publishing it.
 ---
 <HARD-GATE>
-This skill is for **developing dsh-TUI skills**. Covers creation, migration from DSH core, debugging, testing, publishing, maintenance, and uninstall.
+**dsh-TUI does not auto-discover skills.** Its default preset disables `skill-filesystem` and `tool-skill`, so a skill can only reach the registry by being registered from a plugin. This skill covers the whole job: take a skill you have (e.g. from DSH Core), package it as a dsh-TUI plugin, register it correctly, verify it, and publish it if you want others to install it.
 </HARD-GATE>
 
 ## Assets & Step 0
@@ -24,7 +24,7 @@ Four rules hold on both routes:
 3. **`source: 'custom'`** for plugin-supplied skills. `'bundled'` means "shipped with DSH itself" and misranks your catalog.
 4. **Never stack both routes for the same skill.** Two registrations create duplicate or shadowed entries.
 
-Layers are host + per-scope; only a **same-name** entry in a nearer scope wins. User-level skill dirs still resolve when no plugin claims that name.
+Layers are host + per-scope; only a **same-name** entry in a nearer scope wins. Note: dsh-TUI's default preset disables `skill-filesystem`, so user-level dirs (`~/.dsh/skills`, `~/.agents/skills`, project `.agents/skills`) are **not** auto-discovered — a skill has to reach the registry through a plugin (Route A/B) to be visible. The same-name precedence only matters once entries exist.
 
 ## Which Route
 | Signal | Route |
