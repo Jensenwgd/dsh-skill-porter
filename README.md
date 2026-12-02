@@ -93,6 +93,35 @@ allowBuilds:
 
 若换成本地 `file:` 源则不受此限制。
 
+### 开始迁移一个 skill
+
+安装完成后，你手里应该已经有了要迁移的 skill（通常来自 DSH Core）。把它放进插件的 `skills/` 目录：
+
+```bash
+# 示例：把 DHS Core 的某个 skill 复制进插件
+cp -r /path/to/dsh-core/skills/my-skill dsh-tui-skill-porter/skills/my-skill
+```
+
+要求：
+
+| 要求 | 说明 |
+|------|------|
+| 一个 skill 一个子目录 | `skills/<skill-name>/SKILL.md` |
+| 字节一致 | 复制过去不要改内容，`verify-migration.mjs` 会检查零差异 |
+| 带 frontmatter | `SKILL.md` 顶部要有 `---` 包裹的 `name`、`description`、`whenToUse` |
+
+复制完成后，按这个顺序验证：
+
+```bash
+pnpm build                                    # 重建插件
+node scripts/verify-migration.mjs --self      # 安装包资产完整性
+node scripts/check-manifest.mjs               # dsh-plugin.json 形状
+node scripts/test-register.mjs                # 无头注册测试（无 settle-wait）
+node scripts/doctor.mjs                       # 六合一健康检查
+```
+
+全部通过后，重启 TUI，`/skill` 就能看到迁进来的技能。
+
 ### 重启 TUI 并验证（新装通常无需重启）
 
 ```bash
@@ -121,6 +150,7 @@ node scripts/verify-migration.mjs --self       # 安装包资产完整性
 node scripts/check-manifest.mjs                # manifest v0.15 形状
 node scripts/check-skill-size.mjs               # SKILL.md 幸存区布局契约
 node scripts/test-register.mjs                 # mock-ctx 无头注册测试
+node scripts/check-registration-sync.mjs       # 同步注册回归门
 ```
 
 ---
@@ -319,6 +349,26 @@ dsh plugin --profile dsh-tui remove dsh-tui-skill-porter
 # 可选：删除本地源码目录
 rm -rf dsh-tui-skill-porter
 ```
+
+### 升级
+
+已安装的插件升级，推荐**先卸载旧版，再安装新版**，不要直接覆盖 `add`：
+
+```bash
+# 1. 先卸载旧版
+dsh plugin --profile dsh-tui remove dsh-tui-skill-porter
+
+# 2. 再安装新版（GitHub 源或本地 file: 源）
+dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-skill-porter.git
+# 或者
+dsh plugin --profile dsh-tui add "file:~/path/to/dsh-tui-skill-porter"
+```
+
+直接 `add` 新版而不先 `remove`，可能因插件已存在而被拒绝，或导致热加载时旧版残留，建议按上面两步走。
+
+> **Git 源升级注意**：从 GitHub 安装时，每次 commit 都会生成新的 tarball URL，pnpm 会把技能重新放入待批状态。升级后需再次运行 `pnpm permissions list` 找到待批条目的完整标识符，再 `pnpm approve "<id>"`，技能才会重新注册。
+
+> **关于 `dsh-tui-superpowers`**：它是独立发布的成品包（基于 DSH Core superpowers v0.5.0 的快照），不承诺持续维护新版。有新版时直接重装 `dsh-tui-superpowers` 即可，不经过 skill porter。 skill porter 的职责是帮你把 DHS Core 的任意 skill 迁移成 dsh-TUI 插件；上游 skill 有更新时，重新用 skill porter 迁移一次即可。
 
 ---
 
