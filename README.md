@@ -226,7 +226,7 @@ node scripts/verify-migration.mjs --diff <a> <b>
 
 ### 实际产物：TUI 版 Superpowers
 
-上面第二个例子不是假想——**我们真的用这个方法把 DSH Core 的 `superpowers` v0.5.0 迁移到了 TUI**，产物就是：
+上面第一个例子不是假想——**我们真的用这个方法把 DSH Core 的 `superpowers` v0.5.0 迁移到了 TUI**，产物就是：
 
 **[dsh-tui-superpowers](https://github.com/Jensenwgd/dsh-tui-superpowers)** — 15 个纯 superpowers 技能（brainstorming、TDD、systematic-debugging、writing-plans、code review 等），从 DSH Core 适配版 superpowers v0.5.0 移植。
 
