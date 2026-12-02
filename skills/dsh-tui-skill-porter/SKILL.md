@@ -1,5 +1,5 @@
 ---
-name: dsh-tui-skill-dev
+name: dsh-tui-skill-porter
 description: Get a skill working inside dsh-TUI by shipping it as a plugin. Use when a skill from DSH Core (or elsewhere) is not visible in dsh-TUI, or when packaging/creating a skill as a dsh-TUI plugin and publishing it.
 ---
 <HARD-GATE>
@@ -7,10 +7,10 @@ description: Get a skill working inside dsh-TUI by shipping it as a plugin. Use 
 </HARD-GATE>
 
 ## Assets & Step 0
-Base directory: `node_modules/dsh-tui-skill-dev/skills/dsh-tui-skill-dev/`
+Base directory: `node_modules/dsh-tui-skill-porter/skills/dsh-tui-skill-porter/`
 Full guide: `<base>/SKILL.md` — may be truncated at runtime, read with file tools
 References: `<base>/references/` — `scaffolding.md`, `registration.md`, `verification.md`, `lifecycle.md`
-Scripts: `node_modules/dsh-tui-skill-dev/scripts/` — `verify-migration.mjs`, `check-manifest.mjs`, `check-docs.mjs`, `test-register.mjs`, `doctor.mjs`, `check-skill-size.mjs`
+Scripts: `node_modules/dsh-tui-skill-porter/scripts/` — `verify-migration.mjs`, `check-manifest.mjs`, `check-docs.mjs`, `test-register.mjs`, `doctor.mjs`, `check-skill-size.mjs`
 **Step 0 (mandatory):** `ls` the scripts/ and references/ dirs above to inventory what is installed. Never `git clone` for assets already in the package.
 
 ## Golden Rule

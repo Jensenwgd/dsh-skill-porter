@@ -5,12 +5,12 @@
 #
 #   ./dev.sh              # build, reinstall into dsh-tui, run checks
 #   ./dev.sh -p x         # target a different profile
-#   ./dev.sh -n name      # override plugin name (default: dsh-tui-skill-dev)
+#   ./dev.sh -n name      # override plugin name (default: dsh-tui-skill-porter)
 
 set -euo pipefail
 
 PROFILE="dsh-tui"
-PLUGIN_NAME="dsh-tui-skill-dev"
+PLUGIN_NAME="dsh-tui-skill-porter"
 
 while getopts "p:n:" opt; do
   case $opt in

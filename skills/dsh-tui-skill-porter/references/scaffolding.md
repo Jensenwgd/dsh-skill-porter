@@ -263,7 +263,7 @@ export default { name, inject, apply }
 
 ## src/index.ts — Route A Template (static register)
 
-Use this only for **pure-documentation** skills: no relative resource references, few skills, preloaded bodies acceptable. This repo (`dsh-tui-skill-dev`) itself ships Route A as the working example.
+Use this only for **pure-documentation** skills: no relative resource references, few skills, preloaded bodies acceptable. This repo (`dsh-tui-skill-porter`) itself ships Route A as the working example.
 
 ```typescript
 import { readdirSync, readFileSync } from 'node:fs'

@@ -17,7 +17,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const SKILL_ROOT = join(__dirname, '..', 'skills', 'dsh-tui-skill-dev')
+const SKILL_ROOT = join(__dirname, '..', 'skills', 'dsh-tui-skill-porter')
 
 const files = [
   'SKILL.md',

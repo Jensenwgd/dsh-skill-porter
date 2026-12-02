@@ -1,5 +1,5 @@
 /**
- * dsh-tui-skill-dev: Plugin development guide skill for dsh-TUI.
+ * dsh-tui-skill-porter: Plugin development guide skill for dsh-TUI.
  *
  * Registers the plugin-dev skill into the host skill registry.
  *
@@ -11,10 +11,10 @@
  * never appears. For multi-skill bundles or skills with relative resources,
  * the guide teaches Route B (`registerProvider` + `resourceBase`) — see
  * `references/scaffolding.md` for both templates.
- * @module dsh-tui-skill-dev
+ * @module dsh-tui-skill-porter
  */
 import type { Context } from '@deepseek-ai/cordis';
-export declare const name = "dsh-tui-skill-dev";
+export declare const name = "dsh-tui-skill-porter";
 /** No configurable knobs; plugin has no settings. */
 export type Config = Record<string, never>;
 /** Empty schema — plugin takes no configuration. */
