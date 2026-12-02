@@ -203,7 +203,7 @@ async function selfCheck() {
   }
 
   if (pkg?.files) {
-    for (const required of ['lib', 'skills', 'cordis.patch.yml', 'dsh-plugin.json']) {
+    for (const required of ['lib', 'skills', 'scripts', 'cordis.patch.yml', 'dsh-plugin.json']) {
       if (!pkg.files.includes(required)) {
         failures.push(`package.json "files" is missing "${required}" — it will not be packed`)
       }

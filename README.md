@@ -116,7 +116,7 @@ dsh-tui
 斜杠命令敲不进 CI，也敲不进 headless agent 会话。装好后先跑这几条：
 
 ```bash
-node scripts/doctor.mjs                        # 四合一健康检查
+node scripts/doctor.mjs                        # 六合一健康检查
 node scripts/verify-migration.mjs --self       # 安装包资产完整性
 node scripts/check-manifest.mjs                # manifest v0.15 形状
 node scripts/check-skill-size.mjs               # SKILL.md 幸存区布局契约
@@ -138,7 +138,7 @@ node scripts/test-register.mjs                 # mock-ctx 无头注册测试
 
 ## 🔍 验证脚本
 
-插件自带 5 个脚本，装好后即可在安装包里直接跑，无需 clone：
+插件自带 7 个脚本，装好后即可在安装包里直接跑，无需 clone：
 
 | 脚本 | 用途 |
 |------|------|
@@ -148,6 +148,8 @@ node scripts/test-register.mjs                 # mock-ctx 无头注册测试
 | `verify-migration.mjs --self` | 安装包自身资产完整性 |
 | `check-manifest.mjs` | `dsh-plugin.json` 是否符合 v0.15 |
 | `check-skill-size.mjs` | SKILL.md 是否满足截断幸存区布局契约 |
+| `check-docs.mjs` | 技能正文是否仍在教正确的 API（防禁言门禁） |
+| `check-registration-sync.mjs` | 入口是否同步注册（防竞态门禁） |
 | `test-register.mjs` | 无头 mock-ctx 注册测试 |
 | `doctor.mjs` | 上述检查一次性全跑 |
 
@@ -336,21 +338,20 @@ rm -rf dsh-tui-skill-porter
 
 本方法论覆盖两条迁移路线，按技能形态选择，**不是**"只能静态搬运纯文档技能"。
 
-### 路线 A：静态 `register()`（纯文档技能）
+### 路线 A：静态 `register()`（少量技能，可带 `resourceBase`）
 
-- 纯文档型技能（如本仓库自带的 `dsh-tui-skill-porter` 指南 skill）
-- 纯 Markdown 内容、无 `scripts/`/`references/` 相对资源
-- 技能数量少，全量预载正文的 token 成本可接受
+- 技能数量少，正文全量预载的 token 成本可接受
+- 纯 Markdown 技能最直接；若带 `references/`/`scripts/` 相对资源，可在 `register()` 上传 `resourceBase`（rule 2）让相对路径按技能目录解析（推荐）；本仓库的指南 skill 走更小的 Route A 例——单技能 + 一个 `references/` 集，靠 SKILL.md 里硬编码 base-dir 路径服务（合法变体，但 `resourceBase` 更健壮）
 - 迁移流程仍然有效：复制技能树 → `verify-migration.mjs` 零差异 → `register()` 逐个注册
 
-### 路线 B：`registerProvider()` + `resourceBase`（带脚本/资源的技能）
+### 路线 B：`registerProvider()` + `resourceBase`（多技能/懒加载）
 
 - 技能含 `scripts/`、`references/` 相对路径引用（如 `brainstorming`、`writing-skills`）
 - 技能数量多，需要 progressive disclosure（catalog 只出摘要，正文按需 `get()`）
 - `get()` 返回 `resourceBase: { kind: 'directory', path: <skill 目录> }`，模型能定位并执行 skill 自带的脚本
 - 实现照抄官方 `dsh-superpowers-preset/lib/skills.js` 结构（`list()` 轻 catalog、`get()` 按需读正文、同步登记 provider 消除竞态）
 
-`dsh-tui-superpowers` 已按路线 B 改造并验证通过；本仓库保留路线 A 作对照示例。
+`dsh-tui-superpowers` 已按路线 B 改造并验证通过；本仓库保留路线 A（带 `resourceBase`）作对照示例。
 
 ### 两条路线都不适用
 

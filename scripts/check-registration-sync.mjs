@@ -63,6 +63,17 @@ if (asyncFsImport.test(code) && thenChain.test(code)) {
   fail('entry imports node:fs/promises AND chains .then() — fire-and-forget registration shape (SKILL.md rule 1 violation)')
 }
 
+// 2. await-based registration is the modern failure shape the .then() check
+// misses: an `async apply()` (or an async fn) that `await readFile(...)` then
+// `register(...)` also races the first catalog snapshot, but contains no
+// `.then`. Catch `await <fs>(...)` combined with a `register(` call in the
+// entry. Route A scope only — a Route B registerProvider may legitimately
+// `await` inside list()/get() because the registry awaits the provider.
+const awaitFs = /await\s+read(File|dir)\s*\(/
+if (awaitFs.test(code) && /\.register\s*\(/.test(code)) {
+  fail('entry awaits an fs read before register() — await-based fire-and-forget registration (SKILL.md rule 1 violation)')
+}
+
 // 2. the test must not hide an async race with settle-waits after apply().
 // Same Route A scope: a Route B headless test may legitimately `await` the
 // provider's list()/get() after apply() — that is proving the contract, not
@@ -75,9 +86,10 @@ try {
 if (test) {
   const applyCall = test.indexOf('plugin.apply(')
   const afterApply = applyCall >= 0 ? test.slice(applyCall) : ''
-  const settleWait = /setTimeout\s*\(\s*r\s*,\s*\d+\s*\)/.exec(afterApply)
+  // Catch setTimeout(r, n) and the arrow-function form setTimeout(() => {...}, n).
+  const settleWait = /setTimeout\s*\(\s*(?:r\s*,|\(\)\s*=>)/.exec(afterApply)
   if (settleWait) {
-    fail(`test-register.mjs waits ${settleWait[0]} after apply() — a settle-wait masks a registration race instead of proving sync registration`)
+    fail(`test-register.mjs waits ${settleWait[0].trim()} after apply() — a settle-wait masks a registration race instead of proving sync registration`)
   }
 }
 

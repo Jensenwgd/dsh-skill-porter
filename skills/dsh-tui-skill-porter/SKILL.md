@@ -34,6 +34,14 @@ Layers are host + per-scope; only a **same-name** entry in a nearer scope wins. 
 | 10+ skills, or token budget matters | B |
 | porting a DSH-core plugin that already calls `registerProvider` | keep B |
 
+> **Route A + `resourceBase` variant.** Route A (`register()`) can also serve a
+> few skills that carry `references/`/`scripts/`, by passing `resourceBase` on
+> the `register()` call so relative paths resolve against the skill directory.
+> This repo ships the minimal Route A example but resolves its `references/`
+> through a hardcoded base-directory path in SKILL.md; carrying `resourceBase`
+> (rule 2) is the more robust variant and is recommended. Prefer B when you
+> have many skills or want lazy loading.
+
 ## Top Pitfalls
 | Pitfall | Symptom | Fix |
 |---|---|---|
