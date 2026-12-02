@@ -32,6 +32,12 @@ const SKILL_DIR = join(__dirname, '../skills/dsh-tui-skill-porter')
 export const name = 'dsh-tui-skill-porter'
 
 /** No configurable knobs; plugin has no settings. */
+/**
+ * Declared as a type/value pair with the same name (declaration merge) so the
+ * host can read both the schema type and the empty value: `Config` is the
+ * config schema (Record<string, never> = no keys), `Config = {}` is the
+ * instance the plugin passes when registering.
+ */
 export type Config = Record<string, never>
 
 /** Empty schema — plugin takes no configuration. */

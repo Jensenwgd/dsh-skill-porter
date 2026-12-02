@@ -308,7 +308,7 @@ Windows 一键开发脚本（构建 + 重装 + 验证）：
 .\dev.ps1 -Profile x   # 其他 profile
 ```
 
-发布包内含 `src/` 与 `tsconfig.json`——不看仓库也能审计源码、就地改技能后 `pnpm build` 重建。
+发布包内含 `src/` 与 `tsconfig.json`——不看仓库也能审计源码、就地改技能后 `pnpm build` 重建。包内还含 `tests/`（`run-gates.mjs` 发布门禁）和 `scripts/`（7 个自检脚本），装好后即可在安装包里直接跑，无需 clone：
 
 ### 卸载
 

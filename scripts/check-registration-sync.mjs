@@ -6,10 +6,11 @@
  * The rule (SKILL.md rule 1): registration must complete synchronously inside
  * apply(). A fire-and-forget `readFile(...).then(register)` races the first
  * catalog snapshot and the skill silently never appears. This bug shipped in
- * this very template once (fixed 2026-12); this gate makes it impossible to
- * re-ship: the built lib/index.js must not contain promise-chained
- * registration, and the headless test must not paper over a race with
- * settle-waits.
+ * this very template once (fixed 2026-12); this gate makes it hard to re-ship:
+ * the built lib/index.js must not contain promise-chained registration, and
+ * the headless test must not paper over a race with settle-waits.
+ * (Heuristic — gates the shipped-bug shapes we've seen; it proves what it can
+ * statically catch, not that no async registration can ever exist.)
  *
  * Note: scripts/ legitimately use async fs (they run standalone, no snapshot
  * race). Only the built plugin entry is checked.

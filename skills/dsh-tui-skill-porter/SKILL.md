@@ -6,11 +6,13 @@ description: Get a skill working inside dsh-TUI by shipping it as a plugin. Use 
 **dsh-TUI does not auto-discover skills.** Its default preset disables `skill-filesystem` and `tool-skill`, so a skill can only reach the registry by being registered from a plugin. This skill covers the whole job: take a skill you have (e.g. from DSH Core), package it as a dsh-TUI plugin, register it correctly, verify it, and publish it if you want others to install it.
 </HARD-GATE>
 
+**Version anchor:** verified against dsh-TUI `0.20.2` / DSH Core `0.2.2-rc.5`. DSH-TUI ships near-daily; if you upgrade the host, re-run `pnpm verify` and re-check the SKILL.md rules below against the new preset before shipping.
+
 ## Assets & Step 0
 Base directory: `node_modules/dsh-tui-skill-porter/skills/dsh-tui-skill-porter/`
 Full guide: `<base>/SKILL.md` — may be truncated at runtime, read with file tools
 References: `<base>/references/` — `scaffolding.md`, `registration.md`, `verification.md`, `lifecycle.md`
-Scripts: `node_modules/dsh-tui-skill-porter/scripts/` — `verify-migration.mjs`, `check-manifest.mjs`, `check-docs.mjs`, `test-register.mjs`, `doctor.mjs`, `check-skill-size.mjs`
+Scripts: `node_modules/dsh-tui-skill-porter/scripts/` — `verify-migration.mjs`, `check-manifest.mjs`, `check-docs.mjs`, `test-register.mjs`, `doctor.mjs`, `check-skill-size.mjs`, `check-registration-sync.mjs`
 **Step 0 (mandatory):** `ls` the scripts/ and references/ dirs above to inventory what is installed. Never `git clone` for assets already in the package.
 
 ## Golden Rule
@@ -60,7 +62,9 @@ node scripts/verify-migration.mjs --precheck <src>     # warnings only
 node scripts/verify-migration.mjs --diff <a> <b>       # line diff; content vs line-ending
 node scripts/verify-migration.mjs --self               # installed-package sanity
 node scripts/check-manifest.mjs                        # dsh-plugin.json shape
+node scripts/check-skill-size.mjs                      # SKILL.md layout contract
 node scripts/check-docs.mjs                            # skill text still teaches the correct API
+node scripts/check-registration-sync.mjs               # sync registration gate (rule 1)
 node scripts/test-register.mjs                         # headless mock-ctx registration
 node scripts/doctor.mjs                                # assets + manifest + layout + docs + registration
 ```
