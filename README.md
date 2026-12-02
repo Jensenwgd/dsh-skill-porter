@@ -52,6 +52,23 @@ dsh plugin --profile dsh-tui add "file:~/path/to/dsh-tui-skill-dev"
 
 > **Windows 提示**：`dsh plugin add` 的依赖安装委托给 **pnpm**（TUI 启动器也会检测 pnpm 是否可用，缺失时提示 `npm install -g pnpm`）。在 PowerShell 中本地开发时直接 `pnpm install` 即可，**不要**用会拉起 WSL 的裸 `bash` 调用（Git Bash 需全路径 `& "C:\Program Files\Git\bin\bash.exe" -c '...'`）。
 
+### 批准 agent skills（pnpm 审批）
+
+安装输出若出现 `Agent skills awaiting approval: <pkg>`，需显式批准技能才会注册：
+
+```bash
+# 先查待批项的确切标识符（git 源安装时 key 是完整 codeload tarball URL，不是裸包名）
+pnpm permissions list
+
+# 批准（把 <id> 替换为上一步列出的完整待批条目）
+pnpm approve "<id>"
+```
+
+注意两点：
+
+- 裸包名 `pnpm approve dsh-tui-skill-dev` 会报 `not awaiting approval`——git 源安装时 pending 条目的 key 是 codeload tarball URL，必须用 `pnpm permissions list` 里复制的完整标识符。
+- **git 源每次升级 commit，tarball URL 变化 → 技能重新进入待批状态，需再次 approve**。这是 by design 的供应链安全行为（权限按内容 hash 锚定），代价是升级时多一步审批。
+
 ### 重启 TUI 并验证
 
 ```bash
