@@ -64,11 +64,11 @@ async function precheck(sourceDir) {
       const refs = content.match(/[./]+\/[^\s)]+/g)
       if (refs) {
         const shown = refs.slice(0, 3).join(', ')
-        warnings.push(`⚠️  ${rel}: relative path refs (${shown}${refs.length > 3 ? '…' : ''}) — may not resolve in TUI`)
+        warnings.push(`⚠️  ${rel}: relative path refs (${shown}${refs.length > 3 ? '…' : ''}) — resolve only with Route B resourceBase (or when served read-only)`)
       }
-      for (const kw of ['resourceBase', '动态', '运行时', 'registerProvider', 'list\\(', 'get\\(']) {
+      for (const kw of ['resourceBase', 'registerProvider']) {
         if (new RegExp(kw, 'i').test(content)) {
-          warnings.push(`⚠️  ${rel}: dynamic-loading keyword "${kw}" — TUI registers statically`)
+          warnings.push(`ℹ️  ${rel}: mentions "${kw}" — fine; that is Route B. Confirm registration is synchronous (no fire-and-forget async).`)
           break
         }
       }

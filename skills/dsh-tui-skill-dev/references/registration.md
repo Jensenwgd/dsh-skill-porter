@@ -4,43 +4,62 @@ How dsh-TUI discovers skills, and how to convert a DSH Core plugin.
 
 ## The One Thing That Matters
 
+`ctx.skills` exposes **both** entry points on every DSH host — Core, TUI, Web, Desktop. They are two shapes of the same registry, not different capabilities:
+
 ```typescript
-// DSH Core (Desktop / Web)
-ctx.skills.registerProvider({
-  list: () => [...],
-  get: (name) => ...,
+// Route A: static, per-skill registration (few pure-doc skills)
+ctx.get('skills')?.register?.({
+  name, description, whenToUse, content, path, provider, source: 'custom',
+  resourceBase: { kind: 'directory', path: skillDir },   // optional, supported
 })
 
-// dsh-TUI
-ctx.get('skills')?.register?.({
-  name, description, whenToUse, content, path, provider, source: 'bundled',
-})
+// Route B: provider with lazy bodies (many skills, or skills with resources)
+ctx.skills.registerProvider(() => ({
+  name,                       // provider name, not a skill name
+  async list() { ... },       // light catalog: summaries only, no bodies
+  async get(candidate) { ... } // lazy load: body + resourceBase on demand
+}))
 ```
 
-In dsh-TUI, `ctx.get('skills')` returns the skill registry; `register()` takes one fully-formed skill at a time. There is no `list`/`get` provider object, and no lazy resolution — everything is pre-loaded during `apply()`.
+The `SkillRegistration` type (`@deepseek-ai/dsh-skill@0.2.2-rc.5`) is
+`Omit<SkillDefinition, 'invocation' | 'provider'>`, and `SkillDefinition` carries
+`resourceBase`. So `register()` **can** take `resourceBase`; historically the
+calling sites just didn't pass it.
 
-**Never** call `registerProvider()` in a dsh-TUI plugin unless you genuinely need dynamic discovery, and if you do, expect it not to work: the registry surface differs.
+## The Real Decision: Route A vs Route B
 
-## Why Host `skill-filesystem` Is Invisible
+Choose by **skill shape**, not by "Core vs TUI":
 
-dsh-TUI runs with a **Preset scope** that shadows the Host layer. Any skill living in a user-level directory (`~/.dsh/skills/`, host skill-filesystem) is not visible from inside a TUI session. Only skills registered by a plugin's `apply()` reach the session.
+| Signal | Route |
+|---|---|
+| 1–3 skills, Markdown only, no relative refs | A |
+| any skill references `scripts/`, `references/`, assets | B |
+| 10+ skills, or catalog token cost matters | B |
+| porting a Core plugin that already calls `registerProvider` | keep B — it works on TUI |
+| porting a tiny pure-doc bundle | A keeps the code smallest |
 
-Practical consequence: a plugin cannot rely on "the user already has these skills installed". It must bundle them under its own `skills/` and register them.
+- **Route A** preloads every body at startup. Simple, one file read per skill.
+- **Route B** advertises a light catalog (`list()`) and reads bodies on demand (`get()`), plus `resourceBase` so relative paths resolve. This mirrors the official `dsh-superpowers-preset` reference implementation.
 
-## Migration Checklist
+**Never stack both routes for the same skill** — two entries for one name create duplicate or shadowed catalog rows.
 
-| Step | DSH Core | dsh-TUI | Action |
-|---|---|---|---|
-| 1 | `ctx.skills.registerProvider({ list, get })` | `ctx.get('skills')?.register?.()` | replace provider with direct registration |
-| 2 | `skill-filesystem` in Host layer | shadowed by Preset | bundle `skills/` inside the plugin |
-| 3 | dynamic `list()` / `get()` | static `register()` | pre-load everything at startup |
-| 4 | `outDir: "lib/types"` | must be `lib` | fix tsconfig |
-| 5 | skills resolved from disk on demand | resolved at `apply()` | read file content eagerly |
+## Four Rules That Hold on Both Routes
 
-## Step-by-step
+1. **Register synchronously inside `apply()`.** `readFile().then(register)` and fire-and-forget `walk().catch()` race the first catalog snapshot — if the snapshot happens first, the skill never appears in `/skill`. Use sync `registerProvider()` (Route B), or sync fs calls (Route A).
+2. **Carry `resourceBase` whenever the skill references relative paths.** `renderSkillContent` renders a "Base directory for this skill: …" hint from it, so the model can actually run `scripts/...` with its bash tool.
+3. **`source: 'custom'`** for plugin-supplied skills. `'bundled'` is reserved for what ships with DSH itself and misranks the catalog.
+4. **`provider: name`** referencing the exported constant, never a hardcoded string.
 
-1. **Copy the skills verbatim.** `skills/<name>/SKILL.md`, byte-identical to the source. Do not "improve" them during migration — if the source is a faithful port, byte equality is the acceptance criterion.
-2. **Rewrite registration.** Replace `registerProvider` with a directory walk calling `ctx.get('skills')?.register?.()` per skill. See `scaffolding.md` for the full `src/index.ts`.
+## Layers: Only Same-Name Shadows
+
+The registry is host + per-scope layered; **the nearest layer's entry wins a duplicate skill name outright**. It does **not** hide the whole Host layer: user-level skill directories (`~/.dsh/skills/`) still resolve when no plugin claims that name.
+
+Practical consequence: bundle the skills under the plugin's own `skills/` so provenance is explicit — but do not claim "host skills are invisible", that was wrong.
+
+## Step-by-step (both routes)
+
+1. **Copy the skills verbatim.** `skills/<name>/SKILL.md`, byte-identical to the source. Do not "improve" them during migration — byte equality is the acceptance criterion.
+2. **Choose the route** by the table above, then rewrite registration. Route B template: `scaffolding.md` §Route B Template. Route A template: §Route A Template.
 3. **Update `package.json`.** `name`, `main`, `types`, `exports`, and crucially `files` — every asset directory must be listed.
 4. **Update `cordis.patch.yml`.** Both `id` and `name` must equal the new package name.
 5. **Update `dsh-plugin.json`.** `id` and `facets.host.entry` must agree.
@@ -54,9 +73,9 @@ Practical consequence: a plugin cannot rely on "the user already has these skill
 
 ## Multi-skill Registration
 
-The template in `scaffolding.md` walks `skills/` and registers every subdirectory. Adding a skill is then purely additive: drop in `skills/new-skill/SKILL.md`, rebuild, no code change.
+Both templates walk `skills/` and handle every subdirectory. Adding a skill is purely additive: drop in `skills/new-skill/`, rebuild, no code change.
 
-Sorting matters. `readdir` order is filesystem-dependent; sorting by name from `a.name.localeCompare(b.name)` keeps registration order deterministic, which in turn keeps the `/skill` listing stable and makes diff-based tests reproducible.
+Sorting matters. `readdir` order is filesystem-dependent; `a.name.localeCompare(b.name)` keeps registration order deterministic, which keeps the `/skill` listing stable and makes diff-based tests reproducible.
 
 ## Frontmatter Parsing
 
@@ -66,17 +85,14 @@ Use a regex, not `indexOf(':')`:
 const m = line.match(/^(\w+):\s*(.*)$/)
 ```
 
-With `indexOf(':')`, a value containing a colon — `description: Use when X: do Y` — gets truncated at the first colon inside the value. The regex form keeps everything after the key delimiter.
+With `indexOf(':')`, a value containing a colon — `description: Use when X: do Y` — gets truncated at the first colon inside the value. The regex form keeps everything after the key delimiter. Handle quoted scalars and BOM: see `scaffolding.md` §Route B Template (`decodeScalar`, BOM strip).
 
 ## provider Field
 
 ```typescript
 export const name = 'dsh-tui-my-plugin'
 // ...
-ctx.get('skills')?.register?.({
-  // ...
-  provider: name,       // not 'my-plugin' as a literal
-})
+provider: name,       // not 'my-plugin' as a literal
 ```
 
 Referencing the exported constant means one rename updates both the package identity and every registration's provenance. A hardcoded string drifts silently.

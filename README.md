@@ -10,14 +10,21 @@
 
 ### dsh-TUI 的困境
 
-dsh-TUI 为了极致的终端体验和性能，**去掉了 `dsh-base` 完整运行时**，导致：
+dsh-TUI 在 `dsh-base` 之上打**减法补丁**：core 服务（`ctx.agents`/`ctx.tools`/`ctx.llm`）齐全（`@deepseek-ai/dsh-base` 就在 profile 的 `bundles[0]`），但它默认关掉了技能自动发现的两行：
+
+| 被关掉 | 后果 |
+|--------|------|
+| `skill-filesystem` | 不再自动发现 `~/.dsh/skills`、`~/.agents/skills`、项目 `.agents/skills` 下的 `SKILL.md` |
+| `tool-skill` | 模型侧 `skill` 工具消失，`<available_skills>` 目录注入消失 |
+
+**结果：Core 里"开箱即用"的技能，在 TUI 里必须在插件中显式注册** —— 这是"必须自己注册 skill"的真正原因，不是能力缺失，是自动发现那条路被默认关了。
 
 | 问题 | 根源 |
 |------|------|
-| **DSH Core 插件不能用** | TUI 没有 `ctx.agents`/`ctx.tools`/`ctx.llm` 等 core 服务 |
-| **官方插件生态断层** | 几百个 Core 插件（superpowers、remote、context...）无法直接用 |
-| **技能注册机制完全不同** | Core 用 `registerProvider()`，TUI 用 `registry.register()` |
-| **Preset 层遮蔽 Host 层** | 用户级技能目录无效，插件技能也受影响 |
+| **技能不自动出现** | TUI 默认禁用 `skill-filesystem` + `tool-skill` 两行（见 `cordis.patch.yml`） |
+| **Core 插件不能直接搬** | Core 插件靠自动发现 + provider；TUI 关了发现，需在 `apply()` 里显式注册 |
+| **注册入口辨析** | `registerProvider()` 与 `register()` 在 TUI 上**都存在**（同一 registry 的两个入口），区别在正文加载策略 |
+| **Preset 层遮蔽 Host 层** | 同名技能时 preset 层条目胜出；用户级技能目录若与插件技能重名会被遮蔽 |
 
 **结果：想用 DSH Core 的成熟技能/插件，在 TUI 里得重新适配。**
 
@@ -198,9 +205,20 @@ dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpower
 
 | DSH Core | dsh-TUI |
 |----------|---------|
-| `ctx.skills.registerProvider({ list, get })` | `ctx.get('skills')?.register?.({...})` |
-| 动态 Provider | 静态直接注册 |
-| Host skill-filesystem 生效 | 被 Preset 层遮蔽 |
+| 技能自动发现：`~/.dsh/skills`、项目 `.agents/skills` 等目录扫描 | 自动发现默认关闭（`skill-filesystem`、`tool-skill` 两行被 TUI patch 禁用） |
+| `ctx.skills.registerProvider({ list, get })` 与 `ctx.skills.register({...})` | 同两个入口都存在（同一 registry），按技能形态二选一 |
+| Provider 行落在调用上下文的 scope 层（preset 挂载 → preset 层） | 插件 `apply()` 在 Host 层挂载 → 全局层，每个会话可见 |
+
+注意：`registerProvider()` **并非 Core 专属**。TUI 的 `ctx.skills` 同样提供它，且 `SkillRegistration`（`register()` 的入参类型）也允许带 `resourceBase`。真正要选的是**两条路线**：
+
+| | 路线 A：静态 `register()` | 路线 B：`registerProvider()` + `resourceBase` |
+|---|---|---|
+| 适用 | 纯文档技能，无 `scripts/`/`references/` | 带脚本、相对路径资源、技能数量多 |
+| 正文加载 | 启动时全量预载进 catalog | `list()` 只出摘要，`get()` 按需加载 |
+| 相对路径 | 不带 `resourceBase`，模型无法定位资源 | `resourceBase: { kind: 'directory', path }` 定位到 skill 目录 |
+| 代码量 | 少（读目录循环注册） | 中（照抄官方 `dsh-superpowers-preset/lib/skills.js` 结构） |
+
+`dsh-tui-superpowers` 现走路线 B；本仓库（`dsh-tui-skill-dev`）保留路线 A 的静态模板作对照示例。
 
 ---
 
@@ -228,10 +246,15 @@ dsh-tui
 
 | DSH Core | dsh-TUI | 操作 |
 |----------|---------|------|
-| `ctx.skills.registerProvider({ list, get })` | `ctx.get('skills')?.register?.({...})` | 替换 Provider 为直接注册 |
-| `skill-filesystem` 在 Host 层 | 被 Preset 遮蔽 | 使用插件自带 `skills/` 目录 |
-| `ctx.skills` Host 层 | 被 Preset 遮蔽 | 在插件 `apply()` 中注册 |
-| 动态 `list()`/`get()` | 静态 `register()` | 启动时预加载所有技能 |
+| 技能自动发现（`skill-filesystem` + `tool-skill`） | 这两行被 TUI patch 默认禁用 | 在插件 `apply()` 里显式注册技能 |
+| `registerProvider({ list, get })` 动态按需 | 同一入口同样存在 | 带资源/多技能选路线 B；纯文档选路线 A |
+| `register()` 静态全量预载 | 同一入口同样存在，`SkillRegistration` 允许带 `resourceBase` | 技能少、纯文档时用 |
+| 正文全量进 catalog | 按需加载 | 路线 B 下 catalog 只含摘要 |
+
+选择依据：
+
+- 技能带 `scripts/`、`references/` 相对资源，或技能数量多 → **路线 B**（`registerProvider()` + `resourceBase`，照抄 `dsh-superpowers-preset/lib/skills.js` 结构）
+- 纯文档、单技能、要最小改动 → **路线 A**（静态 `register()`，保留作对照）
 
 ---
 
@@ -304,39 +327,41 @@ rm -rf dsh-tui-skill-dev
 
 ---
 
-## ⚠️ 局限性与适用范围
+## ⚠️ 适用范围：两条路线
 
-本方法论及 `dsh-tui-skill-dev` 仅适用于 **纯文档型技能的静态迁移**。
+本方法论覆盖两条迁移路线，按技能形态选择，**不是**"只能静态搬运纯文档技能"。
 
-### ✅ 适用场景
+### 路线 A：静态 `register()`（纯文档技能）
 
-- 纯文档型技能（如 superpowers 的 15 个 skill）
-- 纯 Markdown 内容、无运行时依赖的技能
-- 纯静态技能定义、无运行时动态行为
+- 纯文档型技能（如本仓库自带的 `dsh-tui-skill-dev` 指南 skill）
+- 纯 Markdown 内容、无 `scripts/`/`references/` 相对资源
+- 技能数量少，全量预载正文的 token 成本可接受
+- 迁移流程仍然有效：复制技能树 → `verify-migration.mjs` 零差异 → `register()` 逐个注册
 
-### ❌ 不适用场景
+### 路线 B：`registerProvider()` + `resourceBase`（带脚本/资源的技能）
+
+- 技能含 `scripts/`、`references/` 相对路径引用（如 `brainstorming`、`writing-skills`）
+- 技能数量多，需要 progressive disclosure（catalog 只出摘要，正文按需 `get()`）
+- `get()` 返回 `resourceBase: { kind: 'directory', path: <skill 目录> }`，模型能定位并执行 skill 自带的脚本
+- 实现照抄官方 `dsh-superpowers-preset/lib/skills.js` 结构（`list()` 轻 catalog、`get()` 按需读正文、同步登记 provider 消除竞态）
+
+`dsh-tui-superpowers` 已按路线 B 改造并验证通过；本仓库保留路线 A 作对照示例。
+
+### 两条路线都不适用
 
 | 场景 | 原因 |
 |------|------|
-| **含 `scripts/`、`references/` 相对路径引用** | TUI `register()` 仅传 `content`，`resourceBase` 丢失，相对路径失效 |
 | **含自定义工具/服务/事件监听** | 仅迁移技能定义，无法迁移 Cordis 服务、工具注册、事件总线 |
-| **动态技能发现/加载** | TUI `register()` 为静态预注册，无 `list()`/`get()` 动态发现 |
-| **`resourceBase` 相对路径资源** | `register()` 仅传 `content`，丢失 `resourceBase`，相对路径失效 |
-| **动态 `whenToUse` / 运行时技能过滤** | 静态注册，`whenToUse` 仅为静态字符串 |
-| **自定义 Cordis 服务/工具/事件** | 仅迁移技能定义，无法迁移服务注册、工具定义、事件订阅 |
 | **技能热更新** | 需重新 build + 重装 + 重启 TUI，无热重载 |
 
-### 核心差异对比
+### 事实更正（旧版 README 已被证伪的说法）
 
-| 特性 | DSH Core (`registerProvider`) | dsh-TUI (`registry.register`) |
-|------|-------------------------------|-------------------------------|
-| 注册方式 | 动态 Provider (`list`/`get`) | 静态直接注册 |
-| `resourceBase` | 支持 | 不支持 |
-| 动态发现 | 支持 (`list`/`get`) | 不支持 |
-| 相对路径资源 | 支持 (`resourceBase`) | 不支持 |
-| 热更新 | 支持 | 不支持（需重装重启） |
+- ~~"TUI 去掉了 dsh-base 完整运行时"~~ → `@deepseek-ai/dsh-base` 在 profile `bundles[0]`，core 服务齐全；TUI 只是**默认禁用了 `skill-filesystem` 与 `tool-skill` 两行**
+- ~~"`register()` 仅传 `content`，`resourceBase` 丢失"~~ → `SkillRegistration` 类型允许 `resourceBase`；更干净的方案是路线 B 的 `get()` 直接返回 `resourceBase`
+- ~~"Core 用 `registerProvider()`，TUI 只能用 `register()`"~~ → 两个入口在 TUI 上**都存在**，是同一 registry 的两套入口
+- ~~"Preset 层遮蔽 Host 层（整体失效）"~~ → 仅**同名**技能时最近层条目胜出，不是整个 Host 层失效
 
-> **结论**：本方法仅适用于「纯文档型技能的静态搬运」。若原插件包含脚本、相对路径资源、自定义服务/工具、动态发现等，**需编写完整的 TUI 原生插件**（编写 Cordis 服务、注册工具、处理资源解析等），不能仅用本迁移方法。
+保留有效的踩坑记录：pnpm 审批、`allowBuilds`、`ERR_PNPM_NO_AGENT_SKILLS_DIR`、行尾陷阱、创建新插件的脚手架流程。
 
 ---
 

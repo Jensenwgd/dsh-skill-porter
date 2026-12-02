@@ -2,6 +2,12 @@
  * dsh-tui-skill-dev: Plugin development guide skill for dsh-TUI.
  *
  * Registers the plugin-dev skill into the host skill registry.
+ *
+ * Route A, deliberately: this plugin ships exactly one pure-documentation
+ * skill (no scripts/ or references/ sub-resources), so static `register()` is
+ * the correct call. For multi-skill bundles or skills with relative
+ * resources, the guide's SKILL.md teaches Route B (`registerProvider` +
+ * `resourceBase`) — see `references/scaffolding.md` for both templates.
  * @module dsh-tui-skill-dev
  */
 import type { Context } from '@deepseek-ai/cordis';

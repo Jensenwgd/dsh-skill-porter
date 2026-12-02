@@ -10,22 +10,37 @@ This skill is for **developing dsh-TUI skills**. Covers creation, migration from
 Base directory: `node_modules/dsh-tui-skill-dev/skills/dsh-tui-skill-dev/`
 Full guide: `<base>/SKILL.md` — may be truncated at runtime, read with file tools
 References: `<base>/references/` — `scaffolding.md`, `registration.md`, `verification.md`, `lifecycle.md`
-Scripts: `node_modules/dsh-tui-skill-dev/scripts/` — `verify-migration.mjs`, `check-manifest.mjs`, `test-register.mjs`, `doctor.mjs`, `check-skill-size.mjs`
+Scripts: `node_modules/dsh-tui-skill-dev/scripts/` — `verify-migration.mjs`, `check-manifest.mjs`, `check-docs.mjs`, `test-register.mjs`, `doctor.mjs`, `check-skill-size.mjs`
 **Step 0 (mandatory):** `ls` the scripts/ and references/ dirs above to inventory what is installed. Never `git clone` for assets already in the package.
 
 ## Golden Rule
-dsh-TUI registers static skills with `ctx.get('skills')?.register?.({ ... })`.
-**Never** use `ctx.skills.registerProvider()` unless you need dynamic discovery.
-DSH core vs dsh-TUI:
-- `ctx.skills.registerProvider({ list, get })` → `ctx.get('skills')?.register?.({ ... })`
-- dynamic `list()` / `get()` → static, pre-loaded at startup
-- Host `skill-filesystem` visible → shadowed by Preset scope → only bundled `skills/` works
+`ctx.skills` exposes **both** entry points in dsh-TUI — same registry, two shapes:
+- **Route A** `ctx.get('skills')?.register?.(oneSkill)` — few pure-doc skills, bodies preloaded.
+- **Route B** `ctx.skills.registerProvider({ list, get })` — many skills, or skills with `scripts/` / `references/`.
+
+Four rules hold on both routes:
+1. **Register synchronously inside `apply()`.** No `readFile(...).then(register)`, no `walk().catch()`. The first catalog snapshot can run before an async walk finishes, so the skill silently never appears.
+2. **Carry `resourceBase: { kind: 'directory', path }`** whenever the skill body references relative paths. Both `register()` and `get()` accept it.
+3. **`source: 'custom'`** for plugin-supplied skills. `'bundled'` means "shipped with DSH itself" and misranks your catalog.
+4. **Never stack both routes for the same skill.** Two registrations create duplicate or shadowed entries.
+
+Layers are host + per-scope; only a **same-name** entry in a nearer scope wins. User-level skill dirs still resolve when no plugin claims that name.
+
+## Which Route
+| Signal | Route |
+|---|---|
+| 1–3 skills, Markdown only | A |
+| any skill has `scripts/`, `references/`, assets | B |
+| 10+ skills, or token budget matters | B |
+| porting a DSH-core plugin that already calls `registerProvider` | keep B |
 
 ## Top Pitfalls
 | Pitfall | Symptom | Fix |
 |---|---|---|
-| `registerProvider()` in TUI | skills invisible | `ctx.get('skills')?.register?.()` |
-| relying on Host `skill-filesystem` | skills invisible | bundle `skills/` inside the plugin |
+| fire-and-forget registration (`readFile().then()`, `walk().catch()`) | skill missing on first session; appears late or never | register synchronously; Route A uses `readFileSync`, Route B `registerProvider` |
+| resources referenced, no `resourceBase` | model cannot resolve `scripts/` / `references/` | pass the skill directory as `resourceBase` |
+| `source: 'bundled'` on a plugin | wrong provenance / catalog ranking | `source: 'custom'` |
+| `register()` + `registerProvider()` both | duplicate or shadowed skills | pick one route |
 | `outDir: "lib/types"` | module not found | `outDir: "lib"` |
 | `skills` missing from `files` | skills not shipped | add to `files` whitelist |
 | duplicate `config:` key in YAML | DSH won't start | YAML forbids duplicate keys |
@@ -38,8 +53,9 @@ node scripts/verify-migration.mjs --precheck <src>     # warnings only
 node scripts/verify-migration.mjs --diff <a> <b>       # line diff; content vs line-ending
 node scripts/verify-migration.mjs --self               # installed-package sanity
 node scripts/check-manifest.mjs                        # dsh-plugin.json shape
+node scripts/check-docs.mjs                            # skill text still teaches the correct API
 node scripts/test-register.mjs                         # headless mock-ctx registration
-node scripts/doctor.mjs                                # assets + manifest + normalized compare
+node scripts/doctor.mjs                                # assets + manifest + layout + docs + registration
 ```
 Zero diff is a **hard gate**: never declare migration complete without exit 0.
 
@@ -49,7 +65,7 @@ Zero diff is a **hard gate**: never declare migration complete without exit 0.
 | Stage | Action | Reference |
 |---|---|---|
 | 1. Create | scaffold from templates | `references/scaffolding.md` |
-| 2. Migrate | copy skills, rewrite registration | `references/registration.md` |
+| 2. Migrate | copy skills, choose route, rewrite registration | `references/registration.md` |
 | 3. Build | compile TypeScript | `pnpm build` |
 | 4. Install | add to a profile | `dsh plugin --profile <p> add <spec>` |
 | 5. Verify | integrity + registration + manifest | `references/verification.md` |
@@ -57,28 +73,31 @@ Zero diff is a **hard gate**: never declare migration complete without exit 0.
 | 7. Uninstall | clean removal | `dsh plugin --profile <p> remove <name>` |
 
 ## 2. Creating a Plugin
-Plugin may ship **one or many** skills; `src/index.ts` iterates the directory. Complete templates: `references/scaffolding.md`.
+Plugin may ship **one or many** skills. Complete templates: `references/scaffolding.md`.
 Two rules:
 - `files` must list **everything shipped** (`skills`, `scripts`, `lib`). Missing entries silently drop assets.
-- `provider` field: reference `name` constant (`provider: name`), not hardcoded string.
+- `provider` field: reference `name` constant (`provider: name`), not a hardcoded string.
+
+Declare the service you consume: `export const inject = ['skills']`.
+`ctx.skills` is typed via `@deepseek-ai/dsh-skill`; `ctx.get('skills')` stays untyped, so Route A needs a cast or optional chaining.
 
 ## 3. Migrating from DSH core
 Full steps: `references/registration.md`.
 Short version:
 1. Copy skills into `skills/` — byte-identical, no edits.
-2. Replace `registerProvider()` with `ctx.get('skills')?.register?.()`.
-3. Update `package.json` name/entry/exports/`files`.
-4. Update `cordis.patch.yml` id and name (both must match).
-5. Update `dsh-plugin.json` id and entry.
+2. Decide the route by shape, **not** by "Core vs TUI". Both APIs exist in both hosts.
+3. Route B → keep `registerProvider({ list, get })`, make it synchronous, return `resourceBase` from `get()`.
+4. Route A → walk `skills/` with `readdirSync` + `readFileSync` and call `register()` per skill.
+5. Update `package.json` name/entry/exports/`files`, `cordis.patch.yml` id+name, `dsh-plugin.json` id+entry.
 6. `outDir: "lib"`.
-7. Run `--precheck`, migrate, integrity-check for zero diff.
+7. `--precheck`, migrate, integrity-check for zero diff.
 **Source preference:** if DSH core ships adapted version, use **that** — adaptation free. Fall back to upstream only when none exists.
 
 ## 4. Debugging
 Non-interactive (any shell / headless):
 ```bash
 node scripts/test-register.mjs     # asserts what apply() registers
-node scripts/doctor.mjs            # assets + manifest + normalized compare
+node scripts/doctor.mjs            # full health check
 ```
 Interactive (running TUI):
 ```
@@ -102,6 +121,7 @@ Windows (PowerShell) and `dev.ps1`: `references/lifecycle.md` §Windows.
 Checklist, ordering, CI notes: `references/lifecycle.md` §Publish.
 Minimum gate:
 - [ ] `check-manifest.mjs` passes
+- [ ] `check-docs.mjs` passes
 - [ ] `pnpm build` succeeds
 - [ ] `test-register.mjs` passes
 - [ ] `verify-migration.mjs --self` passes
@@ -129,9 +149,9 @@ whenToUse: Optional trigger guidance
 ## Reference Index
 | File | Read it when |
 |---|---|
-| `references/scaffolding.md` | creating a plugin / need exact file templates |
-| `references/registration.md` | writing `apply()`, multi-skill iteration, DSH core→TUI API mapping |
-| `references/verification.md` | integrity checks, headless tests, debug tables |
+| `references/scaffolding.md` | creating a plugin / need exact templates for both routes |
+| `references/registration.md` | choosing A vs B, writing `apply()`, `resourceBase`, Core→TUI mapping |
+| `references/verification.md` | integrity checks, headless tests for both routes, debug tables |
 | `references/lifecycle.md` | install/maintain/uninstall, publish checklist, Windows notes |
 
 ---
@@ -141,9 +161,12 @@ whenToUse: Optional trigger guidance
 - [ ] `cordis.patch.yml` id and name both match `package.json` name
 - [ ] `dsh-plugin.json` id and entry match
 - [ ] `tsconfig.json` has `outDir: "lib"`
-- [ ] registration uses `ctx.get('skills')?.register?.()`
+- [ ] registration is synchronous inside `apply()` (no `.then()` / fire-and-forget walk)
+- [ ] route chosen by skill shape; only one route used per skill
+- [ ] `resourceBase` supplied for every skill with relative resources
+- [ ] `source: 'custom'` on plugin-supplied skills
 - [ ] `verify-migration.mjs <src> <dst>` exits 0
-- [ ] `check-manifest.mjs` passes
+- [ ] `check-manifest.mjs` and `check-docs.mjs` pass
 - [ ] `test-register.mjs` passes
 - [ ] `verify-migration.mjs --self` passes
 - [ ] installed package lists the skill in `/skill`

@@ -17,6 +17,7 @@ const steps = [
   { name: 'asset completeness', script: 'verify-migration.mjs', args: ['--self'] },
   { name: 'manifest shape', script: 'check-manifest.mjs', args: [] },
   { name: 'layout contract', script: 'check-skill-size.mjs', args: [] },
+  { name: 'doc claims', script: 'check-docs.mjs', args: [] },
   { name: 'headless registration', script: 'test-register.mjs', args: [] },
 ]
 

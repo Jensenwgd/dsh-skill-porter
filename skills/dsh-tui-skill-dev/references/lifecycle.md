@@ -49,13 +49,14 @@ What it does:
 Ordered; each step assumes the previous passed.
 
 1. `node scripts/check-manifest.mjs` — manifest shape
-2. `pnpm build` — compiles clean
-3. `node scripts/test-register.mjs` — registration works
-4. `node scripts/verify-migration.mjs --self` — installed assets complete
-5. `node scripts/verify-migration.mjs <src> <dst>` — for migrations, zero diff
-6. `npm pack --dry-run` — eyeball the file list; every asset directory present
-7. version bumped in all three places (`package.json`, `dsh-plugin.json`, tag)
-8. `lib/` committed, so consumers can run without a build step
+2. `node scripts/check-docs.mjs` — skill text still teaches the correct API
+3. `pnpm build` — compiles clean
+4. `node scripts/test-register.mjs` — registration works
+5. `node scripts/verify-migration.mjs --self` — installed assets complete
+6. `node scripts/verify-migration.mjs <src> <dst>` — for migrations, zero diff
+7. `npm pack --dry-run` — eyeball the file list; every asset directory present
+8. version bumped in all three places (`package.json`, `dsh-plugin.json`, tag)
+9. `lib/` committed, so consumers can run without a build step
 
 Only then tag and push, or `npm publish`.
 

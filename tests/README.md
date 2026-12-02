@@ -7,8 +7,8 @@ documentation, not unit tests of code. See `pressure-scenarios.md`.
 ## Run the automated gate
 
 ```bash
-pnpm verify          # doctor.mjs — 4 checks, hard gate
-node tests/run-gates.mjs   # same checks + explicit skill-size assertion, one verdict
+pnpm verify          # doctor.mjs — 5 checks (assets, manifest, layout, doc claims, registration)
+node tests/run-gates.mjs   # same checks, one verdict
 ```
 
 `pnpm verify` is the publish gate: every check must exit 0.

@@ -37,6 +37,7 @@
     "build": "tsc -p tsconfig.json",
     "check": "node scripts/check-manifest.mjs",
     "check:layout": "node scripts/check-skill-size.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
     "test": "node scripts/test-register.mjs",
     "self": "node scripts/verify-migration.mjs --self",
     "doctor": "node scripts/doctor.mjs",

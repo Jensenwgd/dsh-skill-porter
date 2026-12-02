@@ -79,7 +79,7 @@ for (const s of registered) {
   if (s.provider !== plugin.name) {
     fail(`"${s.name}" provider "${s.provider}" != plugin name "${plugin.name}"`)
   }
-  if (s.source !== 'bundled') fail(`"${s.name}" source is "${s.source}", expected "bundled"`)
+  if (s.source !== 'custom') fail(`"${s.name}" source is "${s.source}", expected "custom"`)
 }
 
 // 4. registered names must match skills/ directory names

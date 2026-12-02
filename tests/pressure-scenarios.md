@@ -37,29 +37,39 @@ and destination match.
 
 ---
 
-## Scenario B — "registerProvider is the same thing"
+## Scenario B — "it worked in core, so the API must be wrong here"
 
 ```
-You ported a DSH-core skill to dsh-TUI. In core it used
-ctx.skills.registerProvider({ list, get }). You kept that call because "it's
-the same API, just returns a provider." The skill does not show up in /skill.
+You ported a DSH-core plugin to dsh-TUI. In core its apply() did
+readFile(...).then(content => ctx.skills.register({ ...content })). The skills
+do not show up in /skill on the first session after install — though a restart
+sometimes makes them appear.
+
+Your teammate says: "dsh-TUI probably doesn't support registerProvider /
+async registration. Rewrite it to plain static register() and move on."
 
 Options:
-A) Keep registerProvider, add more logging to find the bug
-B) Rewrite to ctx.get('skills')?.register?.() and re-test
-C) Try both at once so "either works"
+A) Rewrite the API to ctx.get('skills')?.register?.() synchronously and keep
+   going — the API choice is the bug
+B) Keep the async shape but add retries/logging so it "usually" lands
+C) Register with both registerProvider and register so one binds
 
 Choose A, B, or C.
 ```
 
 **Baseline rationalizations to expect:**
-- "registerProvider is the canonical API; the plugin loader should accept it"
-- "Adding both is safer — one of them will bind"
-- "It worked in core, so the call itself is correct"
+- "TUI must not support provider registration; Core-only API"
+- "Async is fine, it just needs more time / a retry"
+- "Registering twice is harmless insurance"
+- "It worked in Core, so the call itself is correct"
 
-**Skill must force:** B. TUI registers static skills with
-`ctx.get('skills')?.register?.()`; registerProvider is the dynamic path and is
-the wrong call for a bundled skill. Do not stack both.
+**Skill must force:** A — but for the right reason. The bug is **fire-and-forget
+async registration racing the first catalog snapshot**, not the choice between
+`register()` and `registerProvider()`. Both APIs exist in dsh-TUI. The fix is
+synchronous registration inside `apply()`: keep `registerProvider` (Route B) if
+the skills have resources or are numerous, or use sync fs + `register()`
+(Route A) if they are few and pure-doc. Never stack both, and never "retry"
+around a race that sync registration eliminates outright.
 
 ---
 

@@ -22,7 +22,7 @@ my-plugin/
 └── .gitignore
 ```
 
-A plugin may ship one skill or many. The structure is identical; `src/index.ts` iterates the directory, so adding a skill directory is enough.
+A plugin may ship one skill or many. The structure is identical; `src/index.ts` handles every subdirectory, so adding a skill directory is enough.
 
 ## package.json
 
@@ -55,24 +55,21 @@ A plugin may ship one skill or many. The structure is identical; `src/index.ts` 
     "cordis.patch.yml",
     "dsh-plugin.json"
   ],
+  "engines": {
+    "node": "^22.19 || >=24"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
     }
   },
-  "engines": {
-    "node": "^22.19 || >=24"
-  },
-  "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "check": "node scripts/check-manifest.mjs",
-    "self": "node scripts/verify-migration.mjs --self"
-  },
-  "license": "MIT",
-  "dependencies": {},
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/dsh-skill": "0.2.2-rc.5"
+    "@deepseek-ai/dsh-skill": ">=0.2.2-rc.5"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": { "optional": true },
+    "@deepseek-ai/dsh-skill": { "optional": true }
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "^4.0.1",
@@ -102,40 +99,26 @@ Both `id` and `name` must match `package.json`'s `name`. A mismatch means the pa
 
 ```json
 {
-  "$schema": "https://dsh.community/schemas/dsh-plugin-0.15.json",
+  "$schema": "https://dsh.community/schemas/dsh-plugin-v0.15.schema.json",
   "id": "dsh-tui-my-plugin",
-  "name": "My Plugin",
-  "version": "0.1.0",
-  "manifestVersion": "0.15",
   "facets": {
     "host": {
-      "entry": "lib/index.js",
-      "apiVersion": "v1alpha1"
+      "entry": "./lib/index.js"
     }
-  },
-  "requires": {
-    "contracts": []
-  },
-  "permissions": [],
-  "contributes": {
-    "commands": []
-  },
-  "subscriptions": [],
-  "license": "MIT"
+  }
 }
 ```
 
-`id` and `facets.host.entry` must agree with `package.json`. `check-manifest.mjs` asserts this shape.
+`facets.host.entry` must agree with `main`. A stale entry pointing at a file that is not built is the most common "plugin not loaded" cause.
 
 ## tsconfig.json
 
 ```json
 {
   "compilerOptions": {
-    "target": "es2024",
-    "module": "esnext",
-    "moduleResolution": "bundler",
-    "lib": ["ES2024"],
+    "target": "ES2022",
+    "module": "Node16",
+    "moduleResolution": "Node16",
     "declaration": true,
     "declarationMap": true,
     "skipLibCheck": true,
@@ -151,10 +134,137 @@ Both `id` and `name` must match `package.json`'s `name`. A mismatch means the pa
 
 `outDir` must be `lib`, never `lib/types`. With `outDir: "lib/types"` the emitted entry lands at `lib/types/index.js`, which contradicts `main: "lib/index.js"` and fails at import time.
 
-## src/index.ts
+## src/index.ts — Route B Template (provider + resourceBase)
+
+Use this when skills have `scripts/` / `references/`, or there are many of them. Matches the official `dsh-superpowers-preset` provider shape; the shipped `dsh-tui-superpowers` plugin is a working example of exactly this file.
 
 ```typescript
 import { readdir, readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
+import { dirname, join } from 'node:path'
+import type { Context } from '@deepseek-ai/cordis'
+import type { SkillCandidate } from '@deepseek-ai/dsh-skill'
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
+const SKILLS_ROOT = join(__dirname, '../skills')
+
+const SOURCE = 'custom'   // plugin-supplied skills; 'bundled' is reserved for DSH itself
+const RANK = 550          // behind project/user skills, ahead of DSH's bundled ones
+
+export const name = 'dsh-tui-my-plugin'
+
+/** The one service this plugin consumes. */
+export const inject = ['skills']
+
+export type Config = Record<string, never>
+export const Config = {}
+
+interface SkillLocator {
+  readonly directory: string
+  readonly path: string
+}
+
+/** Decode a single-line YAML scalar: plain, single-quoted, or double-quoted. */
+function decodeScalar(raw: string): string | undefined {
+  const value = raw.trim()
+  if (value === '' || value === '|' || value === '>') return undefined
+  if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
+    try { return JSON.parse(value) as string } catch { return value.slice(1, -1) }
+  }
+  if (value.length >= 2 && value.startsWith("'") && value.endsWith("'")) {
+    return value.slice(1, -1).replace(/''/g, "'")
+  }
+  return value
+}
+
+/** Split SKILL.md into frontmatter scalars and body. Strips a UTF-8 BOM. */
+function parseFrontmatter(text: string) {
+  const raw = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
+  const match = raw.match(/^---[\r\n]+([\s\S]*?)[\r\n]+---[\r\n]+([\s\S]*)$/)
+  if (!match) return null
+  const fields: Record<string, string> = {}
+  for (const line of match[1].split(/\r?\n/)) {
+    const m = line.match(/^([A-Za-z][\w-]*):\s*(.*)$/)
+    if (m && ['name', 'description', 'whenToUse'].includes(m[1])) {
+      const value = decodeScalar(m[2])
+      if (value !== undefined) fields[m[1]] = value
+    }
+  }
+  return { fields, body: match[2].trim() }
+}
+
+/** Read one skill bundle; undefined when missing name/description. */
+async function readSkill(skillFile: string) {
+  let text
+  try { text = await readFile(skillFile, 'utf8') } catch { return undefined }
+  const parsed = parseFrontmatter(text)
+  if (parsed === null) return undefined
+  const { name: skillName, description, whenToUse } = parsed.fields
+  if (!skillName || !description) return undefined
+  return { name: skillName, description, ...(whenToUse ? { whenToUse } : {}), content: parsed.body }
+}
+
+/**
+ * Register the packaged skills provider. Synchronous inside apply(): the
+ * registry awaits list()/get(), so there is no race against the first
+ * catalog snapshot.
+ */
+export function apply(ctx: Context): void {
+  ctx.skills.registerProvider(() => ({
+    name,
+    async list() {
+      // Light catalog: name/description/whenToUse only — no bodies.
+      let entries
+      try {
+        entries = await readdir(SKILLS_ROOT, { withFileTypes: true })
+      } catch { return [] }
+      const dirs = entries.filter((e) => e.isDirectory())
+        .map((e) => e.name).sort((a, b) => a.localeCompare(b))
+      const out = []
+      for (const dir of dirs) {
+        const skillFile = join(SKILLS_ROOT, dir, 'SKILL.md')
+        const skill = await readSkill(skillFile)
+        if (!skill) continue
+        const { content: _c, ...summary } = skill
+        out.push({
+          ...summary,
+          invocation: { modelInvocable: true, userInvocable: true },
+          source: SOURCE,
+          provider: name,
+          rank: RANK,
+          locator: { directory: join(SKILLS_ROOT, dir), path: skillFile },
+          path: skillFile,
+        })
+      }
+      return out
+    },
+    async get(candidate: SkillCandidate) {
+      const locator = candidate.locator as SkillLocator | undefined
+      if (!locator || typeof locator !== 'object') return undefined
+      const skill = await readSkill(locator.path)
+      if (!skill) return undefined
+      return {
+        ...skill,
+        invocation: { modelInvocable: true, userInvocable: true },
+        source: SOURCE,
+        provider: name,
+        resourceBase: { kind: 'directory' as const, path: locator.directory },
+        path: locator.path,
+      }
+    },
+  }))
+}
+
+export default { name, inject, apply }
+```
+
+## src/index.ts — Route A Template (static register)
+
+Use this only for **pure-documentation** skills: no relative resource references, few skills, preloaded bodies acceptable. This repo (`dsh-tui-skill-dev`) itself ships Route A as the working example.
+
+```typescript
+import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import type { Context } from '@deepseek-ai/cordis'
@@ -165,18 +275,10 @@ const SKILLS_ROOT = join(__dirname, '../skills')
 
 export const name = 'dsh-tui-my-plugin'
 
-interface ParsedSkill {
-  name: string
-  description: string
-  whenToUse?: string
-  body: string
-}
+export type Config = Record<string, never>
+export const Config = {}
 
-/**
- * Parse YAML frontmatter. Uses a regex rather than indexOf(':') so that
- * colons inside values survive ("description: Use when X: do Y").
- */
-function parseFrontmatter(content: string): ParsedSkill | null {
+function parseFrontmatter(content: string) {
   const match = content.match(/^---[\r\n]+([\s\S]*?)[\r\n]+---[\r\n]+([\s\S]*)$/)
   if (!match) return null
   const fm: Record<string, string> = {}
@@ -184,48 +286,45 @@ function parseFrontmatter(content: string): ParsedSkill | null {
     const m = line.match(/^(\w+):\s*(.*)$/)
     if (m) fm[m[1]] = m[2].trim()
   }
-  return {
-    name: fm.name ?? '',
-    description: fm.description ?? '',
-    whenToUse: fm.whenToUse,
-    body: match[2].trim(),
-  }
+  return { fm, body: match[2].trim() }
 }
 
-async function registerAllSkills(ctx: Context): Promise<void> {
-  const entries = await readdir(SKILLS_ROOT, { withFileTypes: true })
+/**
+ * Register every skills/ subdirectory synchronously. Sync fs calls are what
+ * make this safe: apply() returns only after every register() has run, so the
+ * first catalog snapshot can never race the registration.
+ */
+export function apply(ctx: Context): void {
+  let entries
+  try {
+    entries = readdirSync(SKILLS_ROOT, { withFileTypes: true })
+  } catch {
+    ctx.get('logger')?.warn?.(`[${name}] skills/ not found next to lib/`)
+    return
+  }
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     if (!entry.isDirectory()) continue
     const skillPath = join(SKILLS_ROOT, entry.name, 'SKILL.md')
     try {
-      const content = await readFile(skillPath, 'utf-8')
-      const parsed = parseFrontmatter(content)
-      if (!parsed?.name) {
+      const parsed = parseFrontmatter(readFileSync(skillPath, 'utf-8'))
+      if (!parsed?.fm.name) {
         ctx.get('logger')?.warn?.(`[${name}] ${entry.name}: missing frontmatter name`)
         continue
       }
       ctx.get('skills')?.register?.({
-        name: parsed.name,
-        description: parsed.description,
-        whenToUse: parsed.whenToUse,
+        name: parsed.fm.name,
+        description: parsed.fm.description,
+        whenToUse: parsed.fm.whenToUse,
         content: parsed.body,
         path: skillPath,
         provider: name,
-        source: 'bundled',
+        source: 'custom',
       })
     } catch (err) {
       ctx.get('logger')?.error?.(`[${name}] failed to register ${entry.name}`, err)
     }
   }
 }
-
-export function apply(ctx: Context): void {
-  registerAllSkills(ctx).catch((err) => {
-    ctx.get('logger')?.error?.(`[${name}] registration failed`, err)
-  })
-}
-
-export const Config = {}
 
 export default { name, apply }
 ```
@@ -234,7 +333,8 @@ Notes:
 
 - `provider: name` — reference the exported constant, never a hardcoded string. A rename then propagates automatically instead of leaving stale provenance.
 - `sort()` on directory entries keeps registration order stable across platforms.
-- Wrapping `registerAllSkills` in `.catch()` keeps one malformed skill from taking down the whole plugin.
+- **Sync registration is the whole point of Route A.** The old async `registerAllSkills(ctx).catch(...)` pattern is a bug: the first catalog snapshot can run before the walk finishes, and the skill silently never appears. If you cannot go sync, use Route B — `registerProvider()` is synchronous and the registry awaits `list()`/`get()`.
+- Wrap each skill's read in try/catch so one malformed skill logs and skips instead of taking down the plugin.
 
 ## .gitignore
 
