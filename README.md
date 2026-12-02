@@ -363,8 +363,6 @@ dsh plugin --profile dsh-tui add "file:~/path/to/dsh-tui-skill-porter"
 
 > **Git 源升级注意**：从 GitHub 安装时，每次 commit 都会生成新的 tarball URL，pnpm 会把技能重新放入待批状态。升级后需再次运行 `pnpm permissions list` 找到待批条目的完整标识符，再 `pnpm approve "<id>"`，技能才会重新注册。
 
-> **关于 `dsh-tui-superpowers`**：它是独立发布的成品包（基于 DSH Core superpowers v0.5.0 的快照），不承诺持续维护新版。有新版时直接重装 `dsh-tui-superpowers` 即可，不经过 skill porter。 skill porter 的职责是帮你把 DHS Core 的任意 skill 迁移成 dsh-TUI 插件；上游 skill 有更新时，重新用 skill porter 迁移一次即可。
-
 ---
 
 ## 📋 发布清单
