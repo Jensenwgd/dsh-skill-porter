@@ -93,11 +93,16 @@ allowBuilds:
 
 若换成本地 `file:` 源则不受此限制。
 
-### 重启 TUI 并验证
+### 重启 TUI 并验证（新装通常无需重启）
 
 ```bash
 dsh-tui
 ```
+
+> **TUI 会热加载新装插件**：`dsh plugin add` 完成后正在运行的 TUI 自动收编，
+> `/skill` 直接可见。需**托盘退出 → 重开**的仅两种情况：升级**已加载**的插件
+> （旧模块在 import 缓存里，热加载不会重新 `apply()`）；热加载失败（`/plugin list`
+> 状态异常）时的兜底。
 
 进会话后：
 
@@ -184,7 +189,7 @@ node scripts/verify-migration.mjs --diff <a> <b>
 dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpowers.git
 ```
 
-重启 TUI 后 `/skill` 即可看到 15 个技能。这就是这个 skill 指导迁移出来的成品——你可以照搬这个路径，迁移你想要的任何 DSH Core 技能。
+重启 TUI 后 `/skill` 即可看到 15 个技能（新装通常热加载即见，无需重启）。这就是这个 skill 指导迁移出来的成品——你可以照搬这个路径，迁移你想要的任何 DSH Core 技能。
 
 ---
 
@@ -267,7 +272,7 @@ dsh-tui
 - [ ] `package.json` files 包含 "skills"
 - [ ] `pnpm build` 成功产出 `lib/index.js`
 - [ ] `dsh plugin --profile dsh-tui add file:../my-plugin` 安装成功
-- [ ] 重启 TUI 后 `/skill` 能看到技能
+- [ ] `/skill` 能看到技能（新装热加载，通常无需重启）
 - [ ] `/skill-name` 直接调用生效
 
 ---
@@ -288,7 +293,7 @@ pnpm verify
 # 本地安装到 dsh-tui
 dsh plugin --profile dsh-tui add "file:../dsh-tui-skill-dev"
 
-# 重启 TUI 验证
+# 重启 TUI 验证（新装热加载，通常无需重启；升级已加载插件需托盘退出重开）
 dsh-tui
 /skill  # 应该看到 dsh-tui-skill-dev
 /dsh-tui-skill-dev  # 测试触发
@@ -352,7 +357,7 @@ rm -rf dsh-tui-skill-dev
 | 场景 | 原因 |
 |------|------|
 | **含自定义工具/服务/事件监听** | 仅迁移技能定义，无法迁移 Cordis 服务、工具注册、事件总线 |
-| **技能热更新** | 需重新 build + 重装 + 重启 TUI，无热重载 |
+| **技能热更新** | 改 skills/ 后需 build + 重装；新装热加载，但**升级已加载插件**需重启 TUI（旧模块留在 import 缓存） |
 
 ### 事实更正（旧版 README 已被证伪的说法）
 

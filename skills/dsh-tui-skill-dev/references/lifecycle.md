@@ -12,7 +12,7 @@ dsh plugin --profile dsh-tui add "file:../my-plugin"
 
 `dsh plugin` forwards its arguments to `pnpm` inside the profile directory. A bare `https://github.com/...` URL is resolved as a git dependency and fetched as a tarball; the `git+` prefix is also accepted.
 
-Then restart the TUI and confirm the skill appears in `/skill`.
+Then confirm the skill appears in `/skill`. A **newly installed** plugin hot-loads: the running TUI's admission loader picks it up within ~200 ms, no restart needed. A **full restart** (quit from tray, relaunch) is required only when **upgrading an already-loaded plugin** — the old module stays in the import cache and hot-load will not re-run `apply()` — or as a fallback when `/plugin list` shows the plugin failed to admit.
 
 ## Maintaining
 
