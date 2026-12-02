@@ -37,10 +37,9 @@ Layers are host + per-scope; only a **same-name** entry in a nearer scope wins. 
 > **Route A + `resourceBase` variant.** Route A (`register()`) can also serve a
 > few skills that carry `references/`/`scripts/`, by passing `resourceBase` on
 > the `register()` call so relative paths resolve against the skill directory.
-> This repo ships the minimal Route A example but resolves its `references/`
-> through a hardcoded base-directory path in SKILL.md; carrying `resourceBase`
-> (rule 2) is the more robust variant and is recommended. Prefer B when you
-> have many skills or want lazy loading.
+> This repo ships exactly that as its minimal Route A example (single skill,
+> one `references/` set, `resourceBase` on the `register()` call). Prefer B
+> when you have many skills or want lazy loading.
 
 ## Top Pitfalls
 | Pitfall | Symptom | Fix |

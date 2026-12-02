@@ -263,7 +263,7 @@ export default { name, inject, apply }
 
 ## src/index.ts — Route A Template (static register)
 
-Use this for **few, mostly-documentation** skills. If a skill carries `references/`/`scripts/`, you may carry `resourceBase` on the `register()` call (rule 2) so relative paths resolve against the skill directory — that is the robust route. This repo ships Route A as the minimal working example and currently resolves its one skill's `references/` set through a hardcoded base-directory path in SKILL.md (a legitimate Route A variant), rather than `resourceBase`, to stay the smallest example. Prefer B when you have many skills or want lazy loading.
+Use this for **few, mostly-documentation** skills. If a skill carries `references/`/`scripts/`, carry `resourceBase` on the `register()` call (rule 2) so relative paths resolve against the skill directory — this repo ships that as its minimal Route A example (single skill, one `references/` set, `resourceBase`). Prefer B when you have many skills or want lazy loading.
 
 ```typescript
 import { readdirSync, readFileSync } from 'node:fs'

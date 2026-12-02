@@ -76,6 +76,25 @@ for (const s of registered) {
     fail(`"${s.name}" provider "${s.provider}" != plugin name "${plugin.name}"`)
   }
   if (s.source !== 'custom') fail(`"${s.name}" source is "${s.source}", expected "custom"`)
+
+  // 3b. a skill that carries sub-resources (references/, scripts/) must carry
+  // resourceBase so the model resolves them (rule 2) — and it must point at
+  // that skill's own directory.
+  const skillDir = join(PKG_ROOT, 'skills', s.name)
+  let hasSubResources = false
+  try {
+    const sub = await readdir(skillDir, { withFileTypes: true })
+    hasSubResources = sub.some((e) => e.isDirectory() && (e.name === 'references' || e.name === 'scripts'))
+  } catch {}
+  if (hasSubResources) {
+    if (!s.resourceBase) {
+      fail(`"${s.name}" has references/scripts but no resourceBase — model cannot resolve them (rule 2)`)
+    } else if (s.resourceBase.kind !== 'directory') {
+      fail(`"${s.name}" resourceBase.kind is "${s.resourceBase.kind}", expected "directory"`)
+    } else if (s.resourceBase.path !== skillDir) {
+      fail(`"${s.name}" resourceBase.path "${s.resourceBase.path}" != "${skillDir}"`)
+    }
+  }
 }
 
 // 4. registered names must match skills/ directory names

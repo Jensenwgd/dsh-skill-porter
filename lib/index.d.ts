@@ -5,13 +5,11 @@
  *
  * Route A, deliberately: this plugin ships a single skill and uses the
  * minimal `register()` shape. Its one skill carries a `references/` set;
- * the SKILL.md body resolves those relative resources through a hardcoded
- * base-directory path (the packaged `node_modules/dsh-tui-skill-porter/skills/…`
- * path + a Step 0 `ls` of the references/ dir), which is a legitimate Route A
- * variant. A more robust alternative — carrying `resourceBase` on the
- * `register()` call (rule 2) so the model resolves references against an
- * injected Base directory — is documented in SKILL.md and recommended; it is
- * not used here so this repo stays the smallest Route A example.
+ * per the guide's routing table that leans Route B, but Route A can serve a
+ * few skills with sub-resources by carrying `resourceBase` (rule 2). This
+ * repo does exactly that: the `register()` call passes `resourceBase` so the
+ * model resolves `references/` against an injected Base directory rather than
+ * a hardcoded install path.
  *
  * Registration is SYNCHRONOUS inside apply() — readFileSync, no promises —
  * per this guide's own iron rule (SKILL.md rule 1): an async registration

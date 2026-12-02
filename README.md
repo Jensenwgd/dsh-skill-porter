@@ -341,7 +341,7 @@ rm -rf dsh-tui-skill-porter
 ### 路线 A：静态 `register()`（少量技能，可带 `resourceBase`）
 
 - 技能数量少，正文全量预载的 token 成本可接受
-- 纯 Markdown 技能最直接；若带 `references/`/`scripts/` 相对资源，可在 `register()` 上传 `resourceBase`（rule 2）让相对路径按技能目录解析（推荐）；本仓库的指南 skill 走更小的 Route A 例——单技能 + 一个 `references/` 集，靠 SKILL.md 里硬编码 base-dir 路径服务（合法变体，但 `resourceBase` 更健壮）
+- 纯 Markdown 技能最直接；若带 `references/`/`scripts/` 相对资源，在 `register()` 上传 `resourceBase`（rule 2）让相对路径按技能目录解析（本仓库的指南 skill 即此例：单技能 + 一个 `references/` 集，`register()` 带 `resourceBase`）
 - 迁移流程仍然有效：复制技能树 → `verify-migration.mjs` 零差异 → `register()` 逐个注册
 
 ### 路线 B：`registerProvider()` + `resourceBase`（多技能/懒加载）
