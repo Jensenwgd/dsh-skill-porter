@@ -123,6 +123,34 @@ node scripts/doctor.mjs                       # 六合一健康检查
 
 全部通过后，重启 TUI，`/skill` 就能看到迁进来的技能。
 
+### 示例：直接从 GitHub 链接安装一个 skill
+
+如果 skill 源在 GitHub 上，先 clone 到本地，再按上面的步骤迁移：
+
+```bash
+# 1. 克隆 skill 源仓库
+git clone https://github.com/dsh-io/dsh-plugin-skill.git dsh-tui-creating-dsh-plugins
+cd dsh-tui-creating-dsh-plugins
+
+# 2. 把 SKILL.md 放进插件的 skills/ 目录（字节一致，不要改内容）
+mkdir -p skills/creating-dsh-plugins
+cp SKILL.md skills/creating-dsh-plugins/SKILL.md
+
+# 3. 构建插件包（编译 src/ 为 lib/）
+pnpm build
+
+# 4. 跑完整的验证
+node scripts/verify-migration.mjs --self
+node scripts/check-manifest.mjs
+node scripts/test-register.mjs
+node scripts/doctor.mjs
+
+# 5. 安装到 TUI
+dsh plugin --profile dsh-tui add "file:$(pwd)"
+```
+
+全部通过后，重启 TUI，`/skill` 就能看到迁进来的技能。
+
 ### 重启 TUI 并验证（新装通常无需重启）
 
 ```bash
