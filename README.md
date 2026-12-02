@@ -69,6 +69,23 @@ pnpm approve "<id>"
 - 裸包名 `pnpm approve dsh-tui-skill-dev` 会报 `not awaiting approval`——git 源安装时 pending 条目的 key 是 codeload tarball URL，必须用 `pnpm permissions list` 里复制的完整标识符。
 - **git 源每次升级 commit，tarball URL 变化 → 技能重新进入待批状态，需再次 approve**。这是 by design 的供应链安全行为（权限按内容 hash 锚定），代价是升级时多一步审批。
 
+### 安装时出现 `ERR_PNPM_NO_AGENT_SKILLS_DIR` 可忽略
+
+安装输出若抛红色 `There is no agent skill directory to link the approved skills` 并返回 exit code 1，**无需处理**——包本体已写入 `node_modules`，技能也已注册，可直接跑 `node scripts/doctor.mjs` 验证。
+
+这只是 pnpm 试图把技能符号链接到 `.claude/skills`，而 dsh-tui profile 未声明该目录；dsh-TUI 并不读这个目录，技能是直接从 profile `node_modules` 通过插件 `apply()` 注册的。
+
+### 若遇 `git-hosted plugins build on install via their prepare script`，加 allowBuilds
+
+pnpm 默认阻断 git-hosted 插件的 `prepare` 脚本，安装会失败并提示 `add the exact key ... under allowBuilds`。在 profile 的 `pnpm-workspace.yaml` 里加允许项即可：
+
+```yaml
+allowBuilds:
+  dsh-tui-skill-dev: true
+```
+
+若换成本地 `file:` 源则不受此限制。
+
 ### 重启 TUI 并验证
 
 ```bash
