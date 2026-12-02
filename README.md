@@ -153,6 +153,60 @@ node scripts/test-register.mjs                 # mock-ctx 无头注册测试
 node scripts/check-registration-sync.mjs       # 同步注册回归门
 ```
 
+## 🤖 给 AI Agent 的提示词示例
+
+**Agent 是什么？**
+
+Agent 就是你正在对话的这个 AI 助手。它可以帮你完成 skill Porter 的全部中间步骤：去网上找到要迁移的 skill、把文件复制进插件的 `skills/` 目录、运行构建和验证脚本、甚至帮你调用 `dsh plugin add` 安装。
+
+skill Porter **本身不自动从网上抓取 skill**——它只负责把你已经准备好的本地 `skills/` 目录打包成 dsh-TUI 插件、验证并注册。Agent 的作用，就是弥补"从网上找 skill 到把文件放进 `skills/`"这个中间 gap。
+
+### 示例 1：迁移 DSH Core 的某个 skill 到 TUI
+
+```
+请帮我用 dsh-tui-skill-porter 把 DHS Core 的 superpowers 技能迁移到 dsh-TUI。
+
+步骤：
+1. 先查找 DHS Core 仓库里 superpowers skill 的源码目录；
+2. 把它复制到本插件的 skills/superpowers/ 下，保持字节一致；
+3. 运行 pnpm build；
+4. 跑完整的验证：node scripts/verify-migration.mjs --self、check-manifest、test-register、doctor；
+5. 跑完 dsh plugin --profile dsh-tui add "file:$(pwd)" 安装到 TUI；
+6. 重启 TUI，确认 /skill 里能看到 superpowers。
+```
+
+### 示例 2：创建一个全新的技能插件
+
+```
+请帮我用 dsh-tui-skill-porter 在 TUI 里创建一个新的 skill 插件。
+
+步骤：
+1. 按 references/scaffolding.md 创建标准插件结构（package.json、cordis.patch.yml、dsh-plugin.json、tsconfig.json、src/index.ts、skills/ 目录）；
+2. 把我的 skill 文件放进 skills/ 子目录；
+3. 跑 pnpm build 和 node scripts/doctor.mjs 验证；
+4. 指导我用 dsh plugin --profile dsh-tui add 安装。
+```
+
+### 示例 3：调试已安装插件不加载
+
+```
+我的 dsh-TUI 插件安装后 /skill 里看不到技能，请帮我调试。
+
+步骤：
+1. 跑 node scripts/doctor.mjs 做六合一健康检查；
+2. 跑 node scripts/test-register.mjs 确认注册是否同步、无竞态；
+3. 跑 /plugin list 和 /skill 查看注册状态；
+4. 根据检查结果给出修复建议，我执行命令。
+```
+
+### 关键边界
+
+- **skill Porter 不自己联网抓取 skill**。它只处理你已经放在本地 `skills/` 目录里的技能。
+- 从网上找 skill、下载、复制到 `skills/`，这些中间步骤需要你自己做，或者让 Agent 帮你做。
+- 迁移完成后，升级插件遵循"先 `dsh plugin remove`，再 `dsh plugin add` 新版"。
+
+---
+
 ---
 
 ## 🧪 测试环境
