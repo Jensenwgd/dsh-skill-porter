@@ -18,6 +18,7 @@ const steps = [
   { name: 'manifest shape', script: 'check-manifest.mjs', args: [] },
   { name: 'layout contract', script: 'check-skill-size.mjs', args: [] },
   { name: 'doc claims', script: 'check-docs.mjs', args: [] },
+  { name: 'sync registration', script: 'check-registration-sync.mjs', args: [] },
   { name: 'headless registration', script: 'test-register.mjs', args: [] },
 ]
 

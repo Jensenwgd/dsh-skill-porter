@@ -5,9 +5,12 @@
  *
  * Route A, deliberately: this plugin ships exactly one pure-documentation
  * skill (no scripts/ or references/ sub-resources), so static `register()` is
- * the correct call. For multi-skill bundles or skills with relative
- * resources, the guide's SKILL.md teaches Route B (`registerProvider` +
- * `resourceBase`) — see `references/scaffolding.md` for both templates.
+ * the correct call. Registration is SYNCHRONOUS inside apply() — readFileSync,
+ * no promises — per this guide's own iron rule (SKILL.md rule 1): an async
+ * registration races the first catalog snapshot and the skill silently
+ * never appears. For multi-skill bundles or skills with relative resources,
+ * the guide teaches Route B (`registerProvider` + `resourceBase`) — see
+ * `references/scaffolding.md` for both templates.
  * @module dsh-tui-skill-dev
  */
 import type { Context } from '@deepseek-ai/cordis';

@@ -1,0 +1,70 @@
+#!/usr/bin/env node
+/**
+ * check-registration-sync.mjs — source-level gate for the sync-registration
+ * iron rule.
+ *
+ * The rule (SKILL.md rule 1): registration must complete synchronously inside
+ * apply(). A fire-and-forget `readFile(...).then(register)` races the first
+ * catalog snapshot and the skill silently never appears. This bug shipped in
+ * this very template once (fixed 2026-12); this gate makes it impossible to
+ * re-ship: the built lib/index.js must not contain promise-chained
+ * registration, and the headless test must not paper over a race with
+ * settle-waits.
+ *
+ * Note: scripts/ legitimately use async fs (they run standalone, no snapshot
+ * race). Only the built plugin entry is checked.
+ *
+ * Usage: node scripts/check-registration-sync.mjs
+ * Exits 0 when the plugin entry is synchronous.
+ */
+import { readFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const PKG_ROOT = join(__dirname, '..')
+const entry = join(PKG_ROOT, 'lib', 'index.js')
+
+let code
+try {
+  code = readFileSync(entry, 'utf8')
+} catch (error) {
+  console.error(`FAIL: ${entry} not readable (${error.message}) — run pnpm build first`)
+  process.exit(1)
+}
+
+let failed = false
+const fail = (msg) => {
+  console.error(`FAIL: ${msg}`)
+  failed = true
+}
+
+// 1. no promise-chained registration in the built entry.
+// Matches `readFile(...).then(`, `readdir(...).then(`, `.then((...) =>` etc.
+// Promise-based async fs + .then in the entry is the exact shipped-bug shape.
+const thenChain = /\.then\s*\(/g
+const asyncFsImport = /from\s+['"]node:fs\/promises['"]/
+if (asyncFsImport.test(code) && thenChain.test(code)) {
+  fail('entry imports node:fs/promises AND chains .then() — fire-and-forget registration shape (SKILL.md rule 1 violation)')
+}
+
+// 2. the test must not hide an async race with settle-waits after apply().
+const testPath = join(PKG_ROOT, 'scripts', 'test-register.mjs')
+let test
+try {
+  test = readFileSync(testPath, 'utf8')
+} catch { /* test file optional */ }
+if (test) {
+  const applyCall = test.indexOf('plugin.apply(')
+  const afterApply = applyCall >= 0 ? test.slice(applyCall) : ''
+  const settleWait = /setTimeout\s*\(\s*r\s*,\s*\d+\s*\)/.exec(afterApply)
+  if (settleWait) {
+    fail(`test-register.mjs waits ${settleWait[0]} after apply() — a settle-wait masks a registration race instead of proving sync registration`)
+  }
+}
+
+if (failed) {
+  console.error('check-registration-sync: FAILED — registration must complete synchronously inside apply()')
+  process.exit(1)
+}
+console.log('OK: plugin entry registers synchronously; test proves it without settle-waits')

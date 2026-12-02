@@ -76,6 +76,7 @@ const forbidden = [
   [/no\s+`?list`?\/`?get`?\s+provider/i, '"no list/get provider object" — disproven'],
   [/preset scope\s+shadows\s+the\s+host/i, '"Preset scope shadows the Host layer" — disproven: only same-name entries shadow'],
   [/expect it not to work/i, '"expect it not to work" — disproven'],
+  [/dsh-plugin-v0\.15\.schema\.json/i, 'schema URL "dsh-plugin-v0.15.schema.json" — wrong filename (packaged asset is dsh-plugin-0.15.schema.json) and dsh.community has no hosted canonical schema'],
 ]
 for (const [where, text] of Object.entries(bodies)) {
   for (const [re, msg] of forbidden) {

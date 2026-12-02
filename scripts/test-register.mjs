@@ -37,14 +37,10 @@ const ctx = {
 
 await plugin.apply(ctx)
 
-// apply() kicks off async registration without returning its promise (that is
-// the plugin contract). Give the event loop room to finish the directory walk
-// and file reads before asserting.
-for (let i = 0; i < 200 && registered.length === 0; i++) {
-  await new Promise((r) => setTimeout(r, 25))
-}
-// One extra turn so a partially-completed loop is not read mid-flight.
-await new Promise((r) => setTimeout(r, 100))
+// No settle-wait here on purpose. apply() must register synchronously; if it
+// does not, `registered` is empty right now and the assertions below fail.
+// Adding a setTimeout here would mask the race instead of proving its absence
+// (scripts/check-registration-sync.mjs enforces this).
 
 let failed = false
 const fail = (msg) => {

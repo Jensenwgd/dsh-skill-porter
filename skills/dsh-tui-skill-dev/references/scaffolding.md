@@ -99,7 +99,7 @@ Both `id` and `name` must match `package.json`'s `name`. A mismatch means the pa
 
 ```json
 {
-  "$schema": "https://dsh.community/schemas/dsh-plugin-v0.15.schema.json",
+  "$schema": "https://dsh.community/schemas/dsh-plugin-0.15.schema.json",
   "id": "dsh-tui-my-plugin",
   "facets": {
     "host": {
@@ -110,6 +110,8 @@ Both `id` and `name` must match `package.json`'s `name`. A mismatch means the pa
 ```
 
 `facets.host.entry` must agree with `main`. A stale entry pointing at a file that is not built is the most common "plugin not loaded" cause.
+
+**About `$schema`:** the validator (`@dsh-std/manifest`) only requires an absolute URI — it never fetches it and never compares it with the local packaged schema `@dsh-std/manifest/schema/dsh-plugin-0.15.schema.json`. Keep the value an absolute `https:` URI; do not expect anything to resolve there. (An earlier revision of this template invented a `v0.15` filename variant; that was wrong twice over — wrong filename, and `dsh.community` has no DNS record, so there is no hosted canonical schema at all. The name above mirrors the packaged asset so an editor lookup has a chance of matching a local copy.)
 
 ## tsconfig.json
 

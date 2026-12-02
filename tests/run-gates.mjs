@@ -19,6 +19,7 @@ const gates = [
   { name: 'manifest shape', script: 'scripts/check-manifest.mjs', args: [] },
   { name: 'layout contract (skill-size)', script: 'scripts/check-skill-size.mjs', args: [] },
   { name: 'doc claims', script: 'scripts/check-docs.mjs', args: [] },
+  { name: 'sync registration', script: 'scripts/check-registration-sync.mjs', args: [] },
   { name: 'headless registration', script: 'scripts/test-register.mjs', args: [] },
 ]
 
