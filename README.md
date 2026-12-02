@@ -339,11 +339,15 @@ Windows 一键开发脚本（构建 + 重装 + 验证）：
 ### 卸载
 
 ```bash
-# 从 profile 卸载（先卸载，再删本地源码）
-dsh plugin --profile dsh-tui remove dsh-tui-skill-porter
+# 从 profile 卸载任意已装入的插件（先卸载，再删本地源码）
+# <skill-name> 可以是 dsh-tui-skill-porter 本身，也可以是被迁入的 skill（如 dsh-at-skill、superpowers）
+dsh plugin --profile dsh-tui remove <skill-name>
+
+# 示例：卸载被迁入的 dsh-at-skill
+dsh plugin --profile dsh-tui remove dsh-at-skill
 
 # 可选：删除本地源码目录
-rm -rf dsh-tui-skill-porter
+rm -rf dsh-at-skill
 ```
 
 ### 升级
