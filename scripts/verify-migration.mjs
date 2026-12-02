@@ -46,6 +46,15 @@ async function collectFiles(dir) {
 async function precheck(sourceDir) {
   const entries = await readdir(sourceDir, { withFileTypes: true, recursive: true })
   const warnings = []
+  // Route A/B 自动判断依据：TUI 不自动发现技能，必须由插件显式注册。
+  // Route A（register()）适合少量纯 Markdown 技能，一次性注册完事；
+  // Route B（registerProvider + get()）适合带 scripts/、references/、相对路径引用，
+  // 或需要懒加载的多技能场景。
+  let skillCount = 0
+  let hasScripts = false
+  let hasReferences = false
+  let hasRelativeRefs = false
+  let hasRegisterProvider = false
 
   for (const entry of entries) {
     if (!entry.isFile()) continue
@@ -53,21 +62,26 @@ async function precheck(sourceDir) {
     const rel = relative(sourceDir, full).replace(/\\/g, '/')
 
     if (rel.startsWith('scripts/') || rel.includes('/scripts/')) {
+      hasScripts = true
       warnings.push(`⚠️  scripts/: ${rel} — relative-path scripts may not resolve in TUI`)
     }
     if (rel.startsWith('references/') || rel.includes('/references/')) {
+      hasReferences = true
       warnings.push(`⚠️  references/: ${rel} — relative-path references may not resolve in TUI`)
     }
 
     if (entry.name === 'SKILL.md') {
+      skillCount++
       const content = await readFile(full, 'utf-8')
       const refs = content.match(/[./]+\/[^\s)]+/g)
       if (refs) {
+        hasRelativeRefs = true
         const shown = refs.slice(0, 3).join(', ')
         warnings.push(`⚠️  ${rel}: relative path refs (${shown}${refs.length > 3 ? '…' : ''}) — resolve only with Route B resourceBase (or when served read-only)`)
       }
       for (const kw of ['resourceBase', 'registerProvider']) {
         if (new RegExp(kw, 'i').test(content)) {
+          if (kw === 'registerProvider') hasRegisterProvider = true
           warnings.push(`ℹ️  ${rel}: mentions "${kw}" — fine; that is Route B. Confirm registration is synchronous (no fire-and-forget async).`)
           break
         }
@@ -84,11 +98,18 @@ async function precheck(sourceDir) {
     }
   }
 
+  // —— 自动路由判断（不询问用户） ——
+  // TUI 的默认行为是关闭 skill-filesystem / tool-skill，技能只能由插件显式注册。
+  // 带附属资源或需要懒加载的，走 Route B；否则走最简单的 Route A。
+  const routeB = hasScripts || hasRegisterProvider || skillCount > 3 || (hasReferences && hasRelativeRefs)
+  const chosenRoute = routeB ? 'B' : 'A'
+  console.log(`\n🗺️  Route decision: ${chosenRoute} — ${routeB ? 'scripts/references/relative refs or >3 skills detected; use registerProvider + resourceBase' : 'few pure-Markdown skills; use plain register()'}\n`)
+
   if (warnings.length === 0) {
     console.log('✅ precheck: nothing suspicious\n')
     return
   }
-  console.log('\n⚠️  precheck warnings (informational, never blocking):\n')
+  console.log('⚠️  precheck warnings (informational, never blocking):\n')
   for (const w of warnings) console.log(w)
   console.log('\n⚠️  Warnings only. Migration proceeds; confirm each is irrelevant before ignoring.\n')
 }
