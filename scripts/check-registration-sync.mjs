@@ -14,6 +14,11 @@
  * Note: scripts/ legitimately use async fs (they run standalone, no snapshot
  * race). Only the built plugin entry is checked.
  *
+ * Scope: Route A. The checks encode "static register() must be synchronous at
+ * the entry", not "never use promises in a plugin". A Route B
+ * (registerProvider) entry is allowed async list()/get() and may await after
+ * apply(); those are race-free because the registry awaits the provider.
+ *
  * Usage: node scripts/check-registration-sync.mjs
  * Exits 0 when the plugin entry is synchronous.
  */
@@ -42,13 +47,26 @@ const fail = (msg) => {
 // 1. no promise-chained registration in the built entry.
 // Matches `readFile(...).then(`, `readdir(...).then(`, `.then((...) =>` etc.
 // Promise-based async fs + .then in the entry is the exact shipped-bug shape.
-const thenChain = /\.then\s*\(/g
+//
+// SCOPE: Route A only — this repo's entry (`lib/index.js`) calls static
+// `register()` and must do so synchronously. It is NOT a rule about Route B:
+// a `registerProvider()` entry legitimately implements `async list()`/`get()`,
+// where `readdir(...)` and even `.then` are race-free because the registry
+// awaits the provider. Do not lift this gate onto Route B scaffolding without
+// narrowing it to "promise work started in apply() itself".
+//
+// Note: no /g flag. A global regex carries `lastIndex` between `.test()` calls
+// and would return alternating true/false on identical input.
+const thenChain = /\.then\s*\(/
 const asyncFsImport = /from\s+['"]node:fs\/promises['"]/
 if (asyncFsImport.test(code) && thenChain.test(code)) {
   fail('entry imports node:fs/promises AND chains .then() — fire-and-forget registration shape (SKILL.md rule 1 violation)')
 }
 
 // 2. the test must not hide an async race with settle-waits after apply().
+// Same Route A scope: a Route B headless test may legitimately `await` the
+// provider's list()/get() after apply() — that is proving the contract, not
+// hiding a race. This check is about `setTimeout`-style sleeping.
 const testPath = join(PKG_ROOT, 'scripts', 'test-register.mjs')
 let test
 try {
