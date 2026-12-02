@@ -50,6 +50,8 @@ dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-skill-dev.
 dsh plugin --profile dsh-tui add "file:~/path/to/dsh-tui-skill-dev"
 ```
 
+> **Windows 提示**：`dsh plugin add` 的依赖安装委托给 **pnpm**（TUI 启动器也会检测 pnpm 是否可用，缺失时提示 `npm install -g pnpm`）。在 PowerShell 中本地开发时直接 `pnpm install` 即可，**不要**用会拉起 WSL 的裸 `bash` 调用（Git Bash 需全路径 `& "C:\Program Files\Git\bin\bash.exe" -c '...'`）。
+
 ### 重启 TUI 并验证
 
 ```bash
