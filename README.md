@@ -372,6 +372,8 @@ rm -rf dsh-tui-skill-dev
 
 ## 📄 许可证
 
+MIT License — 见 [LICENSE](LICENSE)。
+
 - **GitHub**: https://github.com/Jensenwgd/dsh-tui-skill-dev
 - **dsh-TUI 官方**: https://github.com/ccch1mneyyy/dsh-TUI
 - **插件准入指南**: https://github.com/ccch1mneyyy/dsh-TUI/blob/main/tui-profile/docs/plugin-admission-and-development.md

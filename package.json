@@ -25,7 +25,8 @@
     "scripts",
     "tests",
     "cordis.patch.yml",
-    "dsh-plugin.json"
+    "dsh-plugin.json",
+    "LICENSE"
   ],
   "publishConfig": {
     "access": "public"
