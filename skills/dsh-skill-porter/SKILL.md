@@ -1,5 +1,5 @@
 ---
-name: dsh-tui-skill-porter
+name: dsh-skill-porter
 description: Package any skill as a DSH plugin. Use when a skill is not a DSH plugin (no dsh-plugin.json / cordis.patch.yml), from DSH Core, other ecosystem, or your own creation.
 ---
 <HARD-GATE>
@@ -11,10 +11,10 @@ description: Package any skill as a DSH plugin. Use when a skill is not a DSH pl
 **Version anchor:** verified against dsh-TUI `0.20.2` / DSH Core `0.2.2-rc.5`. DSH-TUI ships near-daily; if you upgrade the host, re-run `pnpm verify` and re-check the SKILL.md rules below against the new preset before shipping.
 
 ## Assets & Step 0
-Base directory: `node_modules/dsh-tui-skill-porter/skills/dsh-tui-skill-porter/`
+Base directory: `node_modules/dsh-skill-porter/skills/dsh-skill-porter/`
 Full guide: `<base>/SKILL.md` — may be truncated at runtime, read with file tools
 References: `<base>/references/` — `scaffolding.md`, `registration.md`, `verification.md`, `lifecycle.md`
-Scripts: `node_modules/dsh-tui-skill-porter/scripts/` — `verify-migration.mjs`, `check-manifest.mjs`, `check-docs.mjs`, `test-register.mjs`, `doctor.mjs`, `check-skill-size.mjs`, `check-registration-sync.mjs`
+Scripts: `node_modules/dsh-skill-porter/scripts/` — `verify-migration.mjs`, `check-manifest.mjs`, `check-docs.mjs`, `test-register.mjs`, `doctor.mjs`, `check-skill-size.mjs`, `check-registration-sync.mjs`
 > Paths above are the pnpm default install location; your actual location may differ by profile or install method — `ls` to confirm before referencing them.
 **Step 0 (mandatory):** `ls` the scripts/ and references/ dirs above to inventory what is installed. Never `git clone` for assets already in the package.
 

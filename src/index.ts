@@ -1,5 +1,5 @@
 /**
- * dsh-tui-skill-porter: Plugin development guide skill for dsh-TUI.
+ * dsh-skill-porter: Plugin development guide skill for DSH.
  *
  * Registers the plugin-dev skill into the host skill registry.
  *
@@ -16,7 +16,7 @@
  * races the first catalog snapshot and the skill silently never appears.
  * Route B (`registerProvider` + `resourceBase`) is taught for multi-skill
  * bundles or lazy loading — see `references/scaffolding.md` for both.
- * @module dsh-tui-skill-porter
+ * @module dsh-skill-porter
  */
 
 import { readFileSync } from 'node:fs'
@@ -26,10 +26,10 @@ import type { Context } from '@deepseek-ai/cordis'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
-const SKILL_PATH = join(__dirname, '../skills/dsh-tui-skill-porter/SKILL.md')
-const SKILL_DIR = join(__dirname, '../skills/dsh-tui-skill-porter')
+const SKILL_PATH = join(__dirname, '../skills/dsh-skill-porter/SKILL.md')
+const SKILL_DIR = join(__dirname, '../skills/dsh-skill-porter')
 
-export const name = 'dsh-tui-skill-porter'
+export const name = 'dsh-skill-porter'
 
 /** No configurable knobs; plugin has no settings. */
 /**

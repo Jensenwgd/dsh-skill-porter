@@ -7,7 +7,7 @@
 
 param(
     [string]$ProfileName = 'dsh-tui',
-    [string]$PluginName = 'dsh-tui-skill-porter'
+    [string]$PluginName = 'dsh-skill-porter'
 )
 
 $ErrorActionPreference = 'Stop'

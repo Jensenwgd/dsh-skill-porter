@@ -1,4 +1,4 @@
-# dsh-tui-skill-porter: Plugin development guide skill for dsh-TUI
+# dsh-skill-porter: Plugin development guide skill for DSH
 - insert:
-    - id: dsh-tui-skill-porter
-      name: dsh-tui-skill-porter
+    - id: dsh-skill-porter
+      name: dsh-skill-porter

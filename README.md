@@ -1,4 +1,4 @@
-# dsh-tui-skill-porter
+# dsh-skill-porter
 
 > **把任意 skill 打包成 DSH 插件。**
 
@@ -35,10 +35,10 @@ DSH 体系的技能默认不会自动发现外部 skill 目录。一个 skill �
 
 | 场景 | 用法 |
 |------|------|
-| **把非 DSH 插件的 skill 打包成 DSH 插件** | `/dsh-tui-skill-porter` → 给出打包步骤、API 对照、避坑清单 |
-| **把已有 skill 注册成 DSH 插件** | `/dsh-tui-skill-porter` → 技能目录 → 插件结构 → 注册验证 |
-| **调试插件不加载** | `/dsh-tui-skill-porter` → 给出调试清单、验证命令、常见报错对照 |
-| **发布插件** | `/dsh-tui-skill-porter` → 给出预发布清单、版本管理、CI/CD 配置 |
+| **把非 DSH 插件的 skill 打包成 DSH 插件** | `/dsh-skill-porter` → 给出打包步骤、API 对照、避坑清单 |
+| **把已有 skill 注册成 DSH 插件** | `/dsh-skill-porter` → 技能目录 → 插件结构 → 注册验证 |
+| **调试插件不加载** | `/dsh-skill-porter` → 给出调试清单、验证命令、常见报错对照 |
+| **发布插件** | `/dsh-skill-porter` → 给出预发布清单、版本管理、CI/CD 配置 |
 
 ---
 
@@ -48,10 +48,10 @@ DSH 体系的技能默认不会自动发现外部 skill 目录。一个 skill �
 
 ```bash
 # 从 GitHub 直接安装（推荐）
-dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-skill-porter.git
+dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-skill-porter.git
 
 # 或从本地安装
-dsh plugin --profile dsh-tui add "file:~/path/to/dsh-tui-skill-porter"
+dsh plugin --profile dsh-tui add "file:~/path/to/dsh-skill-porter"
 ```
 
 > **Windows 提示**：`dsh plugin add` 的依赖安装委托给 **pnpm**（TUI 启动器也会检测 pnpm 是否可用，缺失时提示 `npm install -g pnpm`）。在 PowerShell 中本地开发时直接 `pnpm install` 即可，**不要**用会拉起 WSL 的裸 `bash` 调用（Git Bash 需全路径 `& "C:\Program Files\Git\bin\bash.exe" -c '...'`）。
@@ -68,7 +68,7 @@ pnpm permissions list
 pnpm approve "<id>"
 ```
 
-> ⚠️ **不要直接写裸包名**：`pnpm approve dsh-tui-skill-porter` 会报 `not awaiting approval`。git 源安装时 pending 条目的 key 是 codeload tarball URL，必须用 `pnpm permissions list` 里复制的完整标识符。
+> ⚠️ **不要直接写裸包名**：`pnpm approve dsh-skill-porter` 会报 `not awaiting approval`。git 源安装时 pending 条目的 key 是 codeload tarball URL，必须用 `pnpm permissions list` 里复制的完整标识符。
 
 ---
 
@@ -84,7 +84,7 @@ pnpm 默认阻断 git-hosted 插件的 `prepare` 脚本，安装会失败并提�
 
 ```yaml
 allowBuilds:
-  dsh-tui-skill-porter: true
+  dsh-skill-porter: true
 ```
 
 若换成本地 `file:` 源则不受此限制。
@@ -95,7 +95,7 @@ allowBuilds:
 
 ```bash
 # 示例：把某个 skill 复制进插件
-cp -r /path/to/skill/my-skill dsh-tui-skill-porter/skills/my-skill
+cp -r /path/to/skill/my-skill dsh-skill-porter/skills/my-skill
 ```
 
 要求：
@@ -167,8 +167,8 @@ dsh-tui
 进会话后：
 
 ```bash
-/skill          # 应该看到 dsh-tui-skill-porter 技能
-/dsh-tui-skill-porter  # 查看插件开发指南
+/skill          # 应该看到 dsh-skill-porter 技能
+/dsh-skill-porter  # 查看插件开发指南
 ```
 
 ### 非交互验证（headless / CI）
@@ -242,16 +242,16 @@ node scripts/verify-migration.mjs --diff <a> <b>
 
 ---
 
-装好后，`dsh-tui-skill-porter` skill 即可在 TUI 会话中正常使用，例如：
+装好后，`dsh-skill-porter` skill 即可在 TUI 会话中正常使用，例如：
 
 ```
-你：「用 dsh-tui-skill-porter skill 帮我把 DSH Core 最新的 superpowers 迁移到 TUI」
+你：「用 dsh-skill-porter skill 帮我把 DSH Core 最新的 superpowers 迁移到 TUI」
 模型：[给出迁移清单、API 对照表、避坑指南]
 
-你：「用 dsh-tui-skill-porter skill 把我已有的 skill 注册成 TUI 插件，并验证能不能加载」
+你：「用 dsh-skill-porter skill 把我已有的 skill 注册成 TUI 插件，并验证能不能加载」
 模型：[给出注册步骤、验证命令、常见报错对照]
 
-你：「用 dsh-tui-skill-porter skill 帮我调试插件为什么不加载」
+你：「用 dsh-skill-porter skill 帮我调试插件为什么不加载」
 模型：[给出调试清单、验证命令、常见报错对照表]
 ```
 
@@ -301,7 +301,7 @@ dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpower
 | 相对路径 | 不带 `resourceBase`，模型无法定位资源 | `resourceBase: { kind: 'directory', path }` 定位到 skill 目录 |
 | 代码量 | 少（读目录循环注册） | 中（照抄官方 `dsh-superpowers-preset/lib/skills.js` 结构） |
 
-`dsh-tui-superpowers` 现走路线 B；本仓库（`dsh-tui-skill-porter`）保留路线 A 的静态模板作对照示例。
+`dsh-tui-superpowers` 现走路线 B；本仓库（`dsh-skill-porter`）保留路线 A 的静态模板作对照示例。
 
 ---
 
@@ -339,8 +339,8 @@ dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpower
 
 ```bash
 # 克隆仓库
-git clone https://github.com/Jensenwgd/dsh-tui-skill-porter.git
-cd dsh-tui-skill-porter
+git clone https://github.com/Jensenwgd/dsh-skill-porter.git
+cd dsh-skill-porter
 
 # 安装依赖
 pnpm install
@@ -349,12 +349,12 @@ pnpm install
 pnpm verify
 
 # 本地安装到 dsh-tui
-dsh plugin --profile dsh-tui add "file:../dsh-tui-skill-porter"
+dsh plugin --profile dsh-tui add "file:../dsh-skill-porter"
 
 # 重启 TUI 验证（新装热加载，通常无需重启）
 dsh-tui
-/skill  # 应该看到 dsh-tui-skill-porter
-/dsh-tui-skill-porter  # 测试触发
+/skill  # 应该看到 dsh-skill-porter
+/dsh-skill-porter  # 测试触发
 ```
 
 Windows 一键开发脚本（构建 + 重装 + 验证）：
@@ -370,7 +370,7 @@ Windows 一键开发脚本（构建 + 重装 + 验证）：
 
 ```bash
 # 从 profile 卸载任意已装入的插件（先卸载，再删本地源码）
-# <skill-name> 可以是 dsh-tui-skill-porter 本身，也可以是被迁入的 skill（如 dsh-at-skill、superpowers）
+# <skill-name> 可以是 dsh-skill-porter 本身，也可以是被迁入的 skill（如 dsh-at-skill、superpowers）
 dsh plugin --profile dsh-tui remove <skill-name>
 
 # 示例：卸载被迁入的 dsh-at-skill
@@ -426,7 +426,7 @@ rm -rf dsh-at-skill
 
 MIT License — 见 [LICENSE](LICENSE)。
 
-- **GitHub**: https://github.com/Jensenwgd/dsh-tui-skill-porter
+- **GitHub**: https://github.com/Jensenwgd/dsh-skill-porter
 - **dsh-TUI 官方**: https://github.com/ccch1mneyyy/dsh-TUI
 - **插件准入指南**: https://github.com/ccch1mneyyy/dsh-TUI/blob/main/tui-profile/docs/plugin-admission-and-development.md
 - **技能接缝文档**: https://github.com/ccch1mneyyy/dsh-TUI/blob/main/docs/plugins.md

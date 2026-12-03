@@ -1,10 +1,10 @@
 {
-  "name": "dsh-tui-skill-porter",
+  "name": "dsh-skill-porter",
   "version": "0.1.0",
-  "description": "Get a skill working in dsh-TUI by shipping it as a plugin: package a skill (e.g. from DSH Core) as a dsh-TUI plugin, register it, verify it, and publish it. dsh-TUI does not auto-discover skills.",
+  "description": "Package any skill as a DSH plugin. Use when a skill is not a DSH plugin (no dsh-plugin.json / cordis.patch.yml), from DSH Core, other ecosystem, or your own creation.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Jensenwgd/dsh-tui-skill-porter.git"
+    "url": "git+https://github.com/Jensenwgd/dsh-skill-porter.git"
   },
   "type": "module",
   "main": "lib/index.js",
