@@ -3,7 +3,7 @@
 #
 # Equivalent of dev.ps1. Put in the plugin root.
 #
-#   ./dev.sh              # build, reinstall into dsh-tui, run checks
+#   ./dev.sh              # build, reinstall into host, run checks
 #   ./dev.sh -p x         # target a different profile
 #   ./dev.sh -n name      # override plugin name (default: dsh-skill-porter)
 
@@ -31,4 +31,4 @@ echo "==> verify"
 node scripts/doctor.mjs
 
 echo ""
-echo "Restart the TUI to load the plugin: dsh --profile $PROFILE"
+echo "Restart the host to load the plugin: dsh --profile $PROFILE"

@@ -2,7 +2,7 @@
 #
 # Equivalent of dev.sh. Put in the plugin root.
 #
-#   .\dev.ps1              # build, reinstall into dsh-tui, run checks
+#   .\dev.ps1              # build, reinstall into host, run checks
 #   .\dev.ps1 -Profile x   # target a different profile
 
 param(
@@ -29,4 +29,4 @@ Write-Host "==> verify" -ForegroundColor Cyan
 node scripts/doctor.mjs
 
 Write-Host ""
-Write-Host "Restart the TUI to load the plugin: dsh --profile $ProfileName" -ForegroundColor Green
+Write-Host "Restart the host to load the plugin: dsh --profile $ProfileName" -ForegroundColor Green

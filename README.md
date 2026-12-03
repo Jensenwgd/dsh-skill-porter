@@ -4,7 +4,7 @@
 
 本指南把**不是 DSH 插件规范的 skill**（你自己创建的，或其他 ecosystem 的）打包成 DSH 插件，从而在 DSH 体系中使用。
 
-**当前已在 dsh-TUI 上验证通过；其他 DSH host（desktop、web 等）未测，欢迎反馈。**
+**当前已在 DSH host 上验证通过；其他 host 未测，欢迎反馈。**
 
 **前提判断：**
 - 如果目标 skill 已经是 DSH 插件（自带 `dsh-plugin.json`、`cordis.patch.yml`），直接 `dsh plugin add` 安装即可，**不需要** skill porter。
@@ -48,13 +48,13 @@ DSH 体系的技能默认不会自动发现外部 skill 目录。一个 skill �
 
 ```bash
 # 从 GitHub 直接安装（推荐）
-dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-skill-porter.git
+dsh plugin --profile <你的-profile> add https://github.com/Jensenwgd/dsh-skill-porter.git
 
 # 或从本地安装
-dsh plugin --profile dsh-tui add "file:~/path/to/dsh-skill-porter"
+dsh plugin --profile <你的-profile> add "file:~/path/to/dsh-skill-porter"
 ```
 
-> **Windows 提示**：`dsh plugin add` 的依赖安装委托给 **pnpm**（TUI 启动器也会检测 pnpm 是否可用，缺失时提示 `npm install -g pnpm`）。在 PowerShell 中本地开发时直接 `pnpm install` 即可，**不要**用会拉起 WSL 的裸 `bash` 调用（Git Bash 需全路径 `& "C:\Program Files\Git\bin\bash.exe" -c '...'`）。
+> **Windows 提示**：`dsh plugin add` 的依赖安装委托给 **pnpm**（host 启动器也会检测 pnpm 是否可用，缺失时提示 `npm install -g pnpm`）。在 PowerShell 中本地开发时直接 `pnpm install` 即可，**不要**用会拉起 WSL 的裸 `bash` 调用（Git Bash 需全路径 `& "C:\Program Files\Git\bin\bash.exe" -c '...'`）。
 
 ## ⚠️ 安装后必须手动批准（pnpm 审批）
 
@@ -76,7 +76,7 @@ pnpm approve "<id>"
 
 安装输出若抛红色 `There is no agent skill directory to link the approved skills` 并返回 exit code 1，**无需处理**——包本体已写入 `node_modules`，技能也已注册，可直接跑 `node scripts/doctor.mjs` 验证。
 
-这只是 pnpm 试图把技能符号链接到 `.claude/skills`，而 dsh-tui profile 未声明该目录；dsh-TUI 并不读这个目录，技能是直接从 profile `node_modules` 通过插件 `apply()` 注册的。
+这只是 pnpm 试图把技能符号链接到 `.claude/skills`，而 profile 未声明该目录；技能是直接从 profile `node_modules` 通过插件 `apply()` 注册的。
 
 ### 若遇 `git-hosted plugins build on install via their prepare script`，加 allowBuilds
 
@@ -128,8 +128,8 @@ dsh plugin --profile <你的-profile> add "file:$(pwd)"
 
 ```bash
 # 1. 克隆 skill 源仓库
-git clone https://github.com/dsh-io/dsh-plugin-skill.git dsh-tui-creating-dsh-plugins
-cd dsh-tui-creating-dsh-plugins
+git clone https://github.com/dsh-io/dsh-plugin-skill.git dsh-creating-dsh-plugins
+cd dsh-creating-dsh-plugins
 
 # 2. 把 SKILL.md 放进插件的 skills/ 目录（字节一致，不要改内容）
 mkdir -p skills/creating-dsh-plugins
@@ -150,7 +150,7 @@ dsh plugin --profile <你的-profile> add "file:$(pwd)"
 
 全部通过后，安装到你的 DSH profile，`/skill` 就能看到打包进来的技能。
 
-> 本仓库是**单技能 Route A 示例**：`src/index.ts` 只硬编码注册 porter 技能本身，不遍历 `skills/`。本插件自身只带一个技能；如果你要给自己打包的 skill 注册进 dsh-TUI，请复制脚手架并编辑 `apply()`，把 `register()` 挂上你自己的 SKILL.md —— 不只是把文件丢进 `skills/`。
+> 本仓库是**单技能 Route A 示例**：`src/index.ts` 只硬编码注册 porter 技能本身，不遍历 `skills/`。本插件自身只带一个技能；如果你要给自己打包的 skill 注册进 DSH host，请复制脚手架并编辑 `apply()`，把 `register()` 挂上你自己的 SKILL.md —— 不只是把文件丢进 `skills/`。
 >
 > 注意：本仓库本身自带 `references/`，按自己的路由表该走 Route B，但为了做 Route A 的活对照，故意留在 Route A 上（用 `resourceBase` 兜住相对路径）。这不是推荐做法——带 `references/` / `scripts/` 的多技能包请走 Route B。
 >
@@ -159,7 +159,7 @@ dsh plugin --profile <你的-profile> add "file:$(pwd)"
 ### 重启 host 并验证（新装通常无需重启）
 
 ```bash
-dsh-tui
+dsh --profile <你的-profile>
 ```
 
 > **DSH host 会热加载新装插件**：`dsh plugin add` 完成后正在运行的 host 自动收编，`/skill` 直接可见。需**完全退出 host 再重开**的仅两种情况：对已加载的插件做了 `remove` + `add`（旧模块在 import 缓存里，热加载不会重新 `apply()`）；热加载失败（`/plugin list` 状态异常）时的兜底。
@@ -205,10 +205,10 @@ Porter 的职责到此为止。你负责 skill 是什么、来自哪里、能不
 
 | 组件 | 版本 |
 |------|------|
-| **dsh-TUI** | `0.20.2` |
+| **DSH host** | `0.20.2` |
 | **DSH Core** | `0.2.2-rc.5` |
 
-> 迁移 superpowers v0.5.0 全流程验证通过，15 个技能逐字节与源一致。
+> 打包验证通过，技能逐字节与源一致。
 
 ---
 
@@ -219,7 +219,7 @@ Porter 的职责到此为止。你负责 skill 是什么、来自哪里、能不
 | 脚本 | 用途 |
 |------|------|
 | `verify-migration.mjs <src> <dst>` | 两棵技能树字节级完整性校验（exit 0 = 零差异） |
-| `verify-migration.mjs --precheck <src>` | 迁移前扫描 TUI 不友好模式，**只警告不阻塞** |
+| `verify-migration.mjs --precheck <src>` | 打包前扫描 host 不友好模式，**只警告不阻塞** |
 | `verify-migration.mjs --diff <a> <b>` | 行级差异，区分「内容不同」与「仅行尾不同」 |
 | `verify-migration.mjs --self` | 安装包自身资产完整性 |
 | `check-manifest.mjs` | `dsh-plugin.json` 是否符合 v0.15 |
@@ -242,32 +242,18 @@ node scripts/verify-migration.mjs --diff <a> <b>
 
 ---
 
-装好后，`dsh-skill-porter` skill 即可在 TUI 会话中正常使用，例如：
+装好后，`dsh-skill-porter` skill 即可在 DSH host 会话中正常使用，例如：
 
 ```
-你：「用 dsh-skill-porter skill 帮我把 DSH Core 最新的 superpowers 迁移到 TUI」
-模型：[给出迁移清单、API 对照表、避坑指南]
+你：「用 dsh-skill-porter skill 帮我把 DSH Core 某个 skill 打包成 DSH 插件」
+模型：[给出打包清单、API 对照表、避坑指南]
 
-你：「用 dsh-skill-porter skill 把我已有的 skill 注册成 TUI 插件，并验证能不能加载」
+你：「用 dsh-skill-porter skill 把我已有的 skill 注册成 DSH 插件，并验证能不能加载」
 模型：[给出注册步骤、验证命令、常见报错对照]
 
 你：「用 dsh-skill-porter skill 帮我调试插件为什么不加载」
 模型：[给出调试清单、验证命令、常见报错对照表]
 ```
-
-### 实际产物：TUI 版 Superpowers
-
-上面第一个例子不是假想——**我们真的用这个方法把 DSH Core 的 `superpowers` v0.5.0 迁移到了 TUI**，产物就是：
-
-**[dsh-tui-superpowers](https://github.com/Jensenwgd/dsh-tui-superpowers)** — 15 个纯 superpowers 技能（brainstorming、TDD、systematic-debugging、writing-plans、code review 等），从 DSH Core 适配版 superpowers v0.5.0 移植。
-
-**想直接用？** 一条命令：
-
-```bash
-dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpowers.git
-```
-
-重启 TUI 后 `/skill` 即可看到 15 个技能（新装通常热加载即见，无需重启）。这就是这个 skill 指导迁移出来的成品——你可以照搬这个路径，迁移你想要的任何 DSH Core 技能。
 
 ---
 
@@ -276,7 +262,7 @@ dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpower
 | 章节 | 内容 |
 |------|------|
 | **迁移 skill 到插件** | 技能目录 → 插件结构 → 注册验证 |
-| **迁移指南** | DSH Core → TUI 关键差异对照、迁移步骤、避坑清单 |
+| **迁移指南** | DSH Core → DSH host 关键差异对照、打包步骤、避坑清单 |
 | **调试指南** | 验证命令、调试清单、常见报错对照表 |
 | **测试指南** | 本地开发工作流、自动化构建脚本 |
 | **发布指南** | 预发布清单、版本管理、CI/CD 配置 |
@@ -286,37 +272,37 @@ dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpower
 
 ## 🔑 核心差异速查
 
-| DSH Core | dsh-TUI |
-|----------|---------|
-| 技能自动发现：`~/.dsh/skills`、项目 `.agents/skills` 等目录扫描 | 自动发现默认关闭（`skill-filesystem`、`tool-skill` 两行被 TUI patch 禁用） |
+| DSH Core | DSH host |
+|----------|----------|
+| 技能自动发现：`~/.dsh/skills`、项目 `.agents/skills` 等目录扫描 | 自动发现默认关闭（`skill-filesystem`、`tool-skill` 两行被 patch 禁用） |
 | `ctx.skills.registerProvider({ list, get })` 与 `ctx.skills.register({...})` | 同两个入口都存在（同一 registry），按技能形态二选一 |
 | Provider 行落在调用上下文的 scope 层（preset 挂载 → preset 层） | 插件 `apply()` 在 Host 层挂载 → 全局层，每个会话可见 |
 
-注意：`registerProvider()` **并非 Core 专属**。TUI 的 `ctx.skills` 同样提供它，且 `SkillRegistration`（`register()` 的入参类型）也允许带 `resourceBase`。真正要选的是**两条路线**：
+注意：`registerProvider()` **并非 Core 专属**。DSH host 的 `ctx.skills` 同样提供它，且 `SkillRegistration`（`register()` 的入参类型）也允许带 `resourceBase`。真正要选的是**两条路线**：
 
 | | 路线 A：静态 `register()` | 路线 B：`registerProvider()` + `resourceBase` |
 |---|---|---|
 | 适用 | 纯文档技能，无 `scripts/`/`references/` | 带脚本、相对路径资源、技能数量多 |
 | 正文加载 | 启动时全量预载进 catalog | `list()` 只出摘要，`get()` 按需加载 |
 | 相对路径 | 不带 `resourceBase`，模型无法定位资源 | `resourceBase: { kind: 'directory', path }` 定位到 skill 目录 |
-| 代码量 | 少（读目录循环注册） | 中（照抄官方 `dsh-superpowers-preset/lib/skills.js` 结构） |
+| 代码量 | 少（读目录循环注册） | 中（照抄官方 preset 的 `skills.js` 结构） |
 
-`dsh-tui-superpowers` 现走路线 B；本仓库（`dsh-skill-porter`）保留路线 A 的静态模板作对照示例。
+`dsh-skill-porter` 现走路线 A；保留路线 A 的静态模板作对照示例。
 
 ---
 
-## 📋 迁移 DSH Core 插件到 TUI 核心差异
+## 📋 迁移 DSH Core 插件到 DSH host 核心差异
 
-| DSH Core | dsh-TUI | 操作 |
-|----------|---------|------|
-| 技能自动发现（`skill-filesystem` + `tool-skill`） | 这两行被 TUI patch 默认禁用 | 在插件 `apply()` 里显式注册技能 |
+| DSH Core | DSH host | 操作 |
+|----------|----------|------|
+| 技能自动发现（`skill-filesystem` + `tool-skill`） | 这两行被 patch 默认禁用 | 在插件 `apply()` 里显式注册技能 |
 | `registerProvider({ list, get })` 动态按需 | 同一入口同样存在 | 带资源/多技能选路线 B；纯文档选路线 A |
 | `register()` 静态全量预载 | 同一入口同样存在，`SkillRegistration` 允许带 `resourceBase` | 技能少、纯文档时用 |
 | 正文全量进 catalog | 按需加载 | 路线 B 下 catalog 只含摘要 |
 
 选择依据：
 
-- 技能带 `scripts/`、`references/` 相对资源，或技能数量多 → **路线 B**（`registerProvider()` + `resourceBase`，照抄 `dsh-superpowers-preset/lib/skills.js` 结构）
+- 技能带 `scripts/`、`references/` 相对资源，或技能数量多 → **路线 B**（`registerProvider()` + `resourceBase`，照抄官方 preset 的 `skills.js` 结构）
 - 纯文档、单技能、要最小改动 → **路线 A**（静态 `register()`，保留作对照）
 
 ---
@@ -329,7 +315,7 @@ dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-superpower
 - [ ] `tsconfig.json` outDir: "lib" (不是 lib/types)
 - [ ] `package.json` files 包含 "skills"
 - [ ] `pnpm build` 成功产出 `lib/index.js`
-- [ ] `dsh plugin --profile dsh-tui add file:../my-plugin` 安装成功
+- [ ] `dsh plugin --profile <你的-profile> add file:../my-plugin` 安装成功
 - [ ] `/skill` 能看到技能（新装热加载，通常无需重启）
 - [ ] `/skill-name` 直接调用生效
 
@@ -348,11 +334,11 @@ pnpm install
 # 构建 + 一键验证（资产/manifest/布局/无头注册）
 pnpm verify
 
-# 本地安装到 dsh-tui
-dsh plugin --profile dsh-tui add "file:../dsh-skill-porter"
+# 本地安装到 host
+dsh plugin --profile <你的-profile> add "file:../dsh-skill-porter"
 
-# 重启 TUI 验证（新装热加载，通常无需重启）
-dsh-tui
+# 重启 host 验证（新装热加载，通常无需重启）
+dsh --profile <你的-profile>
 /skill  # 应该看到 dsh-skill-porter
 /dsh-skill-porter  # 测试触发
 ```
@@ -360,7 +346,7 @@ dsh-tui
 Windows 一键开发脚本（构建 + 重装 + 验证）：
 
 ```powershell
-.\dev.ps1              # 默认 profile dsh-tui
+.\dev.ps1              # 默认 profile
 .\dev.ps1 -Profile x   # 其他 profile
 ```
 
@@ -370,11 +356,11 @@ Windows 一键开发脚本（构建 + 重装 + 验证）：
 
 ```bash
 # 从 profile 卸载任意已装入的插件（先卸载，再删本地源码）
-# <skill-name> 可以是 dsh-skill-porter 本身，也可以是被迁入的 skill（如 dsh-at-skill、superpowers）
-dsh plugin --profile dsh-tui remove <skill-name>
+# <skill-name> 可以是 dsh-skill-porter 本身，也可以是被打包的 skill（如 dsh-at-skill、superpowers）
+dsh plugin --profile <你的-profile> remove <skill-name>
 
-# 示例：卸载被迁入的 dsh-at-skill
-dsh plugin --profile dsh-tui remove dsh-at-skill
+# 示例：卸载被打包的 dsh-at-skill
+dsh plugin --profile <你的-profile> remove dsh-at-skill
 
 # 可选：删除本地源码目录
 rm -rf dsh-at-skill
@@ -411,14 +397,14 @@ rm -rf dsh-at-skill
 - `get()` 返回 `resourceBase: { kind: 'directory', path: <skill 目录> }`，模型能定位并执行 skill 自带的脚本
 - 实现照抄官方 `dsh-superpowers-preset/lib/skills.js` 结构（`list()` 轻 catalog、`get()` 按需读正文、同步登记 provider 消除竞态）
 
-`dsh-tui-superpowers` 已按路线 B 改造并验证通过；本仓库保留路线 A（带 `resourceBase`）作对照示例。
+本仓库保留路线 A（带 `resourceBase`）作对照示例。
 
 ### 两条路线都不适用
 
 | 场景 | 原因 |
 |------|------|
 | **含自定义工具/服务/事件监听** | 仅迁移技能定义，无法迁移 Cordis 服务、工具注册、事件总线 |
-| **技能热更新** | 改 skills/ 后需 build + 重装；新装热加载，但对已加载插件做 `remove` + `add` 需完全退出 TUI 再重开（旧模块留在 import 缓存） |
+| **技能热更新** | 改 skills/ 后需 build + 重装；新装热加载，但对已加载插件做 `remove` + `add` 需完全退出 host 再重开（旧模块留在 import 缓存） |
 
 ---
 
@@ -427,6 +413,6 @@ rm -rf dsh-at-skill
 MIT License — 见 [LICENSE](LICENSE)。
 
 - **GitHub**: https://github.com/Jensenwgd/dsh-skill-porter
-- **dsh-TUI 官方**: https://github.com/ccch1mneyyy/dsh-TUI
+- **DSH 官方**: https://github.com/ccch1mneyyy/dsh-TUI
 - **插件准入指南**: https://github.com/ccch1mneyyy/dsh-TUI/blob/main/tui-profile/docs/plugin-admission-and-development.md
 - **技能接缝文档**: https://github.com/ccch1mneyyy/dsh-TUI/blob/main/docs/plugins.md
