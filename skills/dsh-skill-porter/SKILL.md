@@ -120,6 +120,15 @@ Interactive (running TUI):
 /skill           # skill listed?
 /skill-name      # direct invocation
 ```
+`/skill-name` works without declaring anything: the TUI synthesizes a `/name`
+command for every skill whose `invocation.userInvocable` is true, and injecting
+the rendered SKILL.md body on invocation. `skills.register()` **defaults to
+`userInvocable: true`** when `invocation` is omitted, so a Route A `register()`
+call with no `invocation` field is directly invocable. Do not read
+`contributes.commands: []` in `dsh-plugin.json` as "no slash command" — that
+array only covers commands the plugin declares up front, not the ones the TUI
+synthesizes from the skill registry.
+
 Checklist and error table: `references/verification.md`.
 
 ## 5. Testing

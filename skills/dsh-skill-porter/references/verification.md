@@ -178,6 +178,17 @@ Run in this order; stop at the first failure.
 | DSH refuses to start | duplicate `config:` key in YAML | remove the duplicate; YAML forbids it |
 | "repo newer than installed" but content looks same | CRLF vs LF | compare `sha256-norm` or run `--diff` |
 | first-screen content missing at runtime | SKILL.md truncated at load | keep rules/paths in the first ~40 lines, push prose to `references/` |
+| `/skill-name` "shouldn't exist" because `contributes.commands` is `[]` | misreading the manifest — the TUI synthesizes `/name` from the skill registry, not from `contributes.commands` | see §Slash Command Synthesis below |
+
+## Slash Command Synthesis
+
+`dsh-plugin.json`'s `contributes.commands` array lists commands a plugin **declares** up front (via the command service). It is **not** the source of `/skill-name`. A user-invocable skill becomes a slash command through the host, not the manifest:
+
+- The TUI's skill-catalog adapter registers a command `{ name: skill.name }` for every skill whose `invocation.userInvocable` is true (`skill-catalog.js`), and invoking `/name` renders the SKILL.md body into the session as a `skill-invocation` user message.
+- `skills.register()` **defaults `invocation` to `{ modelInvocable: true, userInvocable: true }`** when the field is omitted. So a bare Route A `register({ name, description, content, … })` — no `invocation` field — is directly invocable as `/name`.
+- Therefore `contributes.commands: []` does **not** mean "no slash command". It only means the plugin declared none itself. The `/name` command still exists as long as the registered skill is user-invocable.
+
+To make a skill **model-only** (not directly typeable as `/name`), pass `invocation: { modelInvocable: true, userInvocable: false }` to `register()` (Route A) or into the `get()` result (Route B). Otherwise assume `/name` works.
 
 ## Runtime Truncation
 
