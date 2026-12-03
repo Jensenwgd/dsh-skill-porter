@@ -54,11 +54,15 @@ dsh plugin --profile <你的-profile> add https://github.com/Jensenwgd/dsh-skill
 dsh plugin --profile <你的-profile> add "file:~/path/to/dsh-skill-porter"
 ```
 
+> **⚙️ 前提：`<你的-profile>` 必须能展示 skill。** skill 是在 host 的 `ctx.skills` 注册表里可见的，而注册表由正在 boot 的 profile 承载。一个只有 `dsh-base`、**没装 TUI app、也没配 LLM provider** 的 profile，没有任何界面能列出 skill，`--help`/`headless` 还会因缺 LLM 长时间挂起。用你平时 `dsh <app>` 实际在用的那个 profile（例如 `dsh-tui` 类含 TUI + LLM 的）。装完若 `/skill` 里没有，先查这个前提，再查本文「看不见 skill 的真正排查顺序」。
+
 > **Windows 提示**：`dsh plugin add` 的依赖安装委托给 **pnpm**（host 启动器也会检测 pnpm 是否可用，缺失时提示 `npm install -g pnpm`）。在 PowerShell 中本地开发时直接 `pnpm install` 即可，**不要**用会拉起 WSL 的裸 `bash` 调用（Git Bash 需全路径 `& "C:\Program Files\Git\bin\bash.exe" -c '...'`）。
 
-## ⚠️ 安装后必须手动批准（pnpm 审批）
+## ℹ️ pnpm 审批：可选，且**不影响本插件注册**
 
-从 GitHub 源安装时，pnpm 会把技能放入待批状态，不批准就不会注册。**请务必按顺序执行两条命令：**
+从 GitHub 源安装时 pnpm 12 会把含 `skills` 的包放进「待批准」列表，并弹 `Agent skills awaiting approval ... Run "pnpm approve"`。**这是 pnpm 自己那套「把技能物化到 `.agents/skills`」的机制，与 DSH 是否注册本 skill 无关**——DSH 的 skill 由插件 `apply()` 直接注册，不走 pnpm 的 agent-skills 目录。已验证：撤销批准后插件照常挂载、`apply()` 照常注册。
+
+所以这两条命令**可跑可不跑**；不跑也看得到 skill：
 
 ```bash
 # 第 1 步：查待批项的确切标识符（git 源安装时 key 是完整 codeload tarball URL，不是裸包名）
@@ -68,7 +72,18 @@ pnpm permissions list
 pnpm approve "<id>"
 ```
 
+**一键批准（免手抄 URL）**——把本仓库 `scripts/approve.mjs` 拷到 profile 目录后：
+
+```bash
+cd ~/.dsh/profiles/<你的-profile>
+node scripts/approve.mjs        # 自动批准所有待批技能，非交互、不弹 TTY
+```
+
 > ⚠️ **不要直接写裸包名**：`pnpm approve dsh-skill-porter` 会报 `not awaiting approval`。git 源安装时 pending 条目的 key 是 codeload tarball URL，必须用 `pnpm permissions list` 里复制的完整标识符。
+>
+> ⚠️ **非交互环境别跑裸 `pnpm approve`**：它会弹 TTY 选择器，无终端时直接报 `IO error: not a terminal`。要跑就按上面带上完整标识符。
+
+> 💡 **看不见 skill 的真正排查顺序**：先确认 host 真能 boot（`dsh --profile <名> --dump-config` 应立即返回；若 `--help`/`headless` 长时间挂起，多半是**该 profile 没装 TUI app 或 LLM provider**，不是插件问题），再确认插件进组合树（dump-config 里有 `# == <插件>`），最后才怀疑注册。DSH 里查 skill 走的是 `ctx.skills` 注册表，不是 pnpm 的 `.agents/skills`。
 
 ---
 
