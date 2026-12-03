@@ -157,6 +157,8 @@ dsh plugin --profile dsh-tui add "file:$(pwd)"
 
 > 本仓库是**单技能 Route A 示例**：`src/index.ts` 只硬编码注册 porter 技能本身，不遍历 `skills/`。本插件自身只带一个技能；如果你要给自己打包的 skill 注册进 dsh-TUI，请复制脚手架并编辑 `apply()`，把 `register()` 挂上你自己的 SKILL.md —— 不只是把文件丢进 `skills/`。
 >
+> 注意：本仓库本身自带 `references/`，按自己的路由表该走 Route B，但为了做 Route A 的活对照，故意留在 Route A 上（用 `resourceBase` 兜住相对路径）。这不是推荐做法——带 `references/` / `scripts/` 的多技能包请走 Route B。
+>
 
 
 ### 重启 TUI 并验证（新装通常无需重启）
