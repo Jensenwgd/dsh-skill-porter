@@ -416,15 +416,6 @@ rm -rf dsh-at-skill
 | **含自定义工具/服务/事件监听** | 仅迁移技能定义，无法迁移 Cordis 服务、工具注册、事件总线 |
 | **技能热更新** | 改 skills/ 后需 build + 重装；新装热加载，但对已加载插件做 `remove` + `add` 需完全退出 TUI 再重开（旧模块留在 import 缓存） |
 
-### 事实更正（旧版 README 已被证伪的说法）
-
-- ~~"TUI 去掉了 dsh-base 完整运行时"~~ → `@deepseek-ai/dsh-base` 在 profile `bundles[0]`，core 服务齐全；TUI 只是**默认禁用了 `skill-filesystem` 与 `tool-skill` 两行**
-- ~~"`register()` 仅传 `content`，`resourceBase` 丢失"~~ → `SkillRegistration` 类型允许 `resourceBase`；更干净的方案是路线 B 的 `get()` 直接返回 `resourceBase`
-- ~~"Core 用 `registerProvider()`，TUI 只能用 `register()`"~~ → 两个入口在 TUI 上**都存在**，是同一 registry 的两套入口
-- ~~"Preset 层遮蔽 Host 层（整体失效）"~~ → 仅**同名**技能时最近层条目胜出，不是整个 Host 层失效
-
-保留有效的踩坑记录：pnpm 审批、`allowBuilds`、`ERR_PNPM_NO_AGENT_SKILLS_DIR`、行尾陷阱。
-
 ---
 
 ## 📄 许可证
