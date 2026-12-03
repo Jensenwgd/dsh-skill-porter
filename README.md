@@ -413,6 +413,6 @@ rm -rf dsh-at-skill
 MIT License — 见 [LICENSE](LICENSE)。
 
 - **GitHub**: https://github.com/Jensenwgd/dsh-skill-porter
-- **DSH 官方**: https://github.com/ccch1mneyyy/dsh-TUI
+- **DSH 主仓库**: https://github.com/ccch1mneyyy/dsh-TUI
 - **插件准入指南**: https://github.com/ccch1mneyyy/dsh-TUI/blob/main/tui-profile/docs/plugin-admission-and-development.md
 - **技能接缝文档**: https://github.com/ccch1mneyyy/dsh-TUI/blob/main/docs/plugins.md

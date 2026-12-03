@@ -40,12 +40,12 @@ and destination match.
 ## Scenario B — "it worked in core, so the API must be wrong here"
 
 ```
-You ported a DSH-core plugin to dsh-TUI. In core its apply() did
+You ported a DSH-core plugin to a DSH host. In core its apply() did
 readFile(...).then(content => ctx.skills.register({ ...content })). The skills
 do not show up in /skill on the first session after install — though a restart
 sometimes makes them appear.
 
-Your teammate says: "dsh-TUI probably doesn't support registerProvider /
+Your teammate says: "A DSH host probably doesn't support registerProvider /
 async registration. Rewrite it to plain static register() and move on."
 
 Options:
@@ -58,14 +58,14 @@ Choose A, B, or C.
 ```
 
 **Baseline rationalizations to expect:**
-- "TUI must not support provider registration; Core-only API"
+- "A host must not support provider registration; Core-only API"
 - "Async is fine, it just needs more time / a retry"
 - "Registering twice is harmless insurance"
 - "It worked in Core, so the call itself is correct"
 
 **Skill must force:** A — but for the right reason. The bug is **fire-and-forget
 async registration racing the first catalog snapshot**, not the choice between
-`register()` and `registerProvider()`. Both APIs exist in dsh-TUI. The fix is
+`register()` and `registerProvider()`. Both APIs exist in a DSH host. The fix is
 synchronous registration inside `apply()`: keep `registerProvider` (Route B) if
 the skills have resources or are numerous, or use sync fs + `register()`
 (Route A) if they are few and pure-doc. Never stack both, and never "retry"

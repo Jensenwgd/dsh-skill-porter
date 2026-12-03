@@ -6,7 +6,7 @@
 #   .\dev.ps1 -Profile x   # target a different profile
 
 param(
-    [string]$ProfileName = 'dsh-tui',
+    [string]$ProfileName = '<你的-profile>',
     [string]$PluginName = 'dsh-skill-porter'
 )
 

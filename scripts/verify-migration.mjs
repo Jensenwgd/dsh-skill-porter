@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * verify-migration.mjs — dsh-TUI plugin asset verification.
+ * verify-migration.mjs — DSH plugin asset verification.
  *
  * Modes:
  *   <src> <dst>          byte-level integrity between two skill trees

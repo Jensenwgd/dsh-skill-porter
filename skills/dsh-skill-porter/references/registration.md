@@ -92,7 +92,7 @@ With `indexOf(':')`, a value containing a colon — `description: Use when X: do
 ## provider Field
 
 ```typescript
-export const name = 'dsh-tui-my-plugin'
+export const name = 'dsh-my-plugin'
 // ...
 provider: name,       // not 'my-plugin' as a literal
 ```

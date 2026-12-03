@@ -126,8 +126,8 @@ Checklist and error table: `references/verification.md`.
 Local loop, cross-platform:
 ```bash
 pnpm build
-dsh plugin --profile dsh-tui remove my-plugin 2>/dev/null || true
-dsh plugin --profile dsh-tui add "file:$(pwd)"
+dsh plugin --profile <你的-profile> remove my-plugin 2>/dev/null || true
+dsh plugin --profile <你的-profile> add "file:$(pwd)"
 node scripts/test-register.mjs
 ```
 Windows (PowerShell) and `dev.ps1`: `references/lifecycle.md` §Windows.

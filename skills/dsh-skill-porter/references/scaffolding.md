@@ -1,6 +1,6 @@
 # Scaffolding Templates
 
-Complete file templates for a dsh-TUI plugin. Copy verbatim, then rename.
+Complete file templates for a DSH plugin. Copy verbatim, then rename.
 
 ## Structure
 
@@ -28,12 +28,12 @@ A plugin may ship one skill or many. The structure is identical; `src/index.ts` 
 
 ```json
 {
-  "name": "dsh-tui-my-plugin",
+  "name": "dsh-my-plugin",
   "version": "0.1.0",
   "description": "What this plugin contributes.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/<you>/dsh-tui-my-plugin.git"
+    "url": "git+https://github.com/<you>/dsh-my-plugin.git"
   },
   "type": "module",
   "main": "lib/index.js",
@@ -87,10 +87,10 @@ Build output alone is enough to *consume* the plugin. Shipping `src` and `tsconf
 ## cordis.patch.yml
 
 ```yaml
-# dsh-tui-my-plugin: what this plugin contributes
+# dsh-my-plugin: what this plugin contributes
 - insert:
-    - id: dsh-tui-my-plugin
-      name: dsh-tui-my-plugin
+    - id: dsh-my-plugin
+      name: dsh-my-plugin
 ```
 
 Both `id` and `name` must match `package.json`'s `name`. A mismatch means the patch inserts a row pointing at a package that does not exist, and the plugin silently fails to load.
@@ -100,7 +100,7 @@ Both `id` and `name` must match `package.json`'s `name`. A mismatch means the pa
 ```json
 {
   "$schema": "https://dsh.community/schemas/dsh-plugin-0.15.schema.json",
-  "id": "dsh-tui-my-plugin",
+  "id": "dsh-my-plugin",
   "facets": {
     "host": {
       "entry": "./lib/index.js"
@@ -138,7 +138,7 @@ Both `id` and `name` must match `package.json`'s `name`. A mismatch means the pa
 
 ## src/index.ts — Route B Template (provider + resourceBase)
 
-Use this when skills have `scripts/` / `references/`, or there are many of them. Matches the official `dsh-superpowers-preset` provider shape; the shipped `dsh-tui-superpowers` plugin is a working example of exactly this file.
+Use this when skills have `scripts/` / `references/`, or there are many of them. Matches the official `dsh-superpowers-preset` provider shape; the shipped `dsh-superpowers` plugin is a working example of exactly this file.
 
 ```typescript
 import { readdir, readFile } from 'node:fs/promises'
@@ -154,7 +154,7 @@ const SKILLS_ROOT = join(__dirname, '../skills')
 const SOURCE = 'custom'   // plugin-supplied skills; 'bundled' is reserved for DSH itself
 const RANK = 550          // behind project/user skills, ahead of DSH's bundled ones
 
-export const name = 'dsh-tui-my-plugin'
+export const name = 'dsh-my-plugin'
 
 /** The one service this plugin consumes. */
 export const inject = ['skills']
@@ -275,7 +275,7 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 const SKILLS_ROOT = join(__dirname, '../skills')
 
-export const name = 'dsh-tui-my-plugin'
+export const name = 'dsh-my-plugin'
 
 export type Config = Record<string, never>
 export const Config = {}

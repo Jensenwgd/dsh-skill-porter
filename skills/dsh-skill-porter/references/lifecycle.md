@@ -4,7 +4,7 @@
 
 ```bash
 # from a git remote (recommended for consumers)
-dsh plugin --profile <你的-profile> add https://github.com/<you>/dsh-tui-my-plugin.git
+dsh plugin --profile <你的-profile> add https://github.com/<you>/dsh-my-plugin.git
 
 # from a local checkout (development)
 dsh plugin --profile <你的-profile> add "file:../my-plugin"
@@ -114,7 +114,7 @@ $ErrorActionPreference = 'Stop'
 pnpm build
 dsh plugin --profile <你的-profile> remove my-plugin 2>$null
 dsh plugin --profile <你的-profile> add "file:$PWD"
-Write-Host 'Restart host: dsh-tui'
+Write-Host 'Restart host: DSH host'
 ```
 
 Windows-specific gotchas:

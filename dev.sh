@@ -9,7 +9,7 @@
 
 set -euo pipefail
 
-PROFILE="dsh-tui"
+PROFILE="<你的-profile>"
 PLUGIN_NAME="dsh-skill-porter"
 
 while getopts "p:n:" opt; do
