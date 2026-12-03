@@ -1,5 +1,5 @@
 {
-  "$schema": "https://dsh.community/schemas/dsh-plugin-0.15.json",
+  "$schema": "https://dsh.community/schemas/dsh-plugin-0.15.schema.json",
   "id": "dsh-tui-skill-porter",
   "name": "dsh-TUI Skill Dev (skill as a plugin)",
   "version": "0.1.0",

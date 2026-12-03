@@ -89,8 +89,7 @@ Two rules:
 - `files` must list **everything shipped** (`skills`, `scripts`, `lib`). Missing entries silently drop assets.
 - `provider` field: reference `name` constant (`provider: name`), not a hardcoded string.
 
-Declare the service you consume: `export const inject = ['skills']`.
-`ctx.skills` is typed via `@deepseek-ai/dsh-skill`; `ctx.get('skills')` stays untyped, so Route A needs a cast or optional chaining.
+`export const inject = ['skills']` is **optional**: `ctx.get('skills')` works without it; the export only gives you typed `ctx.skills` via `@deepseek-ai/dsh-skill`. Route A needs optional chaining / a cast either way.
 
 ## 3. Migrating from DSH core
 Full steps: `references/registration.md`.

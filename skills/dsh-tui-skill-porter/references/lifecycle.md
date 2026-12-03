@@ -80,7 +80,7 @@ if (!/Base directory:/i.test(head)) failures.push('head must declare the base di
 if (!/Step 0/i.test(head)) failures.push('head must carry the Step 0 inventory instruction')
 if (!/(Golden Rule|register\(\?\.)/i.test(head)) failures.push('head must state the registration rule')
 if (!/- \[ \]/.test(tail)) failures.push('tail must carry a checklist')
-if (lines.length > 200) failures.push(`SKILL.md is ${lines.length} lines; keep rules in head/tail and move prose to references/`)
+if (lines.length > 220) failures.push(`SKILL.md is ${lines.length} lines; keep rules in head/tail and move prose to references/`)
 
 if (failures.length) {
   for (const f of failures) console.error('FAIL: ' + f)

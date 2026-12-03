@@ -143,11 +143,21 @@ node scripts/check-manifest.mjs
 node scripts/test-register.mjs
 node scripts/doctor.mjs
 
+# 4. 跑完整的验证
+node scripts/verify-migration.mjs --self
+node scripts/check-manifest.mjs
+node scripts/test-register.mjs
+node scripts/doctor.mjs
+
 # 5. 安装到 TUI
 dsh plugin --profile dsh-tui add "file:$(pwd)"
 ```
 
 全部通过后，重启 TUI，`/skill` 就能看到迁进来的技能。
+
+> 本仓库是**单技能 Route A 示例**：`src/index.ts` 只硬编码注册 porter 技能本身，不遍历 `skills/`。本插件自身只带一个技能；如果你要给自己打包的 skill 注册进 dsh-TUI，请复制脚手架并编辑 `apply()`，把 `register()` 挂上你自己的 SKILL.md —— 不只是把文件丢进 `skills/`。
+>
+
 
 ### 重启 TUI 并验证（新装通常无需重启）
 

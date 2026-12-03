@@ -130,7 +130,7 @@ async function integrity(srcDir, dstDir) {
     } else if (d.sha256 !== s.sha256) {
       const eolOnly = d.sha256Norm === s.sha256Norm
       console.error(`DIFF: ${rel}${eolOnly ? '  (line endings only — content identical)' : ''}`)
-      bad++
+      if (!eolOnly) bad++
     }
   }
   for (const rel of dstMap.keys()) {

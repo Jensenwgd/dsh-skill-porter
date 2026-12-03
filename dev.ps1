@@ -29,4 +29,4 @@ Write-Host "==> verify" -ForegroundColor Cyan
 node scripts/doctor.mjs
 
 Write-Host ""
-Write-Host "Restart the TUI to load the plugin: dsh --profile $Profile" -ForegroundColor Green
+Write-Host "Restart the TUI to load the plugin: dsh --profile $ProfileName" -ForegroundColor Green

@@ -12,7 +12,7 @@ Non-interactive verification first. It works in a plain shell, in CI, and inside
 | `verify-migration.mjs --self` | installed-package self check | 0 = healthy |
 | `check-manifest.mjs` | `dsh-plugin.json` shape against v0.15 | 0 = valid |
 | `check-docs.mjs` | skill text teaches the correct registration API | 0 = correct |
-| `test-register.mjs` | headless mock-ctx registration test (auto-detects route) | 0 = all skills registered |
+| `test-register.mjs` | headless mock-ctx registration test (Route A: counts skills in `skills/`) | 0 = all skills registered |
 | `doctor.mjs` | assets + manifest + layout + docs + registration | 0 = healthy |
 
 ## Headless Registration Test — Route A
