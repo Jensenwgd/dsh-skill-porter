@@ -349,7 +349,7 @@ pnpm verify
 # 本地安装到 dsh-tui
 dsh plugin --profile dsh-tui add "file:../dsh-tui-skill-porter"
 
-# 重启 TUI 验证（新装热加载，通常无需重启；升级已加载插件需托盘退出重开）
+# 重启 TUI 验证（新装热加载，通常无需重启）
 dsh-tui
 /skill  # 应该看到 dsh-tui-skill-porter
 /dsh-tui-skill-porter  # 测试触发
@@ -377,24 +377,6 @@ dsh plugin --profile dsh-tui remove dsh-at-skill
 # 可选：删除本地源码目录
 rm -rf dsh-at-skill
 ```
-
-### 升级
-
-已安装的插件升级，推荐**先卸载旧版，再安装新版**，不要直接覆盖 `add`：
-
-```bash
-# 1. 先卸载旧版
-dsh plugin --profile dsh-tui remove dsh-tui-skill-porter
-
-# 2. 再安装新版（GitHub 源或本地 file: 源）
-dsh plugin --profile dsh-tui add https://github.com/Jensenwgd/dsh-tui-skill-porter.git
-# 或者
-dsh plugin --profile dsh-tui add "file:~/path/to/dsh-tui-skill-porter"
-```
-
-直接 `add` 新版而不先 `remove`，可能因插件已存在而被拒绝，或导致热加载时旧版残留，建议按上面两步走。
-
-> **Git 源升级注意**：从 GitHub 安装时，每次 commit 都会生成新的 tarball URL，pnpm 会把技能重新放入待批状态。升级后需再次运行 `pnpm permissions list` 找到待批条目的完整标识符，再 `pnpm approve "<id>"`，技能才会重新注册。
 
 ---
 
