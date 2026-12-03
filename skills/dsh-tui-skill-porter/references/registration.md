@@ -1,6 +1,6 @@
 # Registration & Migration
 
-How dsh-TUI discovers skills, and how to convert a DSH Core plugin.
+How DSH hosts discover skills, and how to package a skill as a DSH plugin.
 
 ## The One Thing That Matters
 
@@ -35,7 +35,7 @@ Choose by **skill shape**, not by "Core vs TUI":
 | 1–3 skills, Markdown only, no relative refs | A |
 | any skill references `scripts/`, `references/`, assets | B |
 | 10+ skills, or catalog token cost matters | B |
-| porting a Core plugin that already calls `registerProvider` | keep B — it works on TUI |
+| porting a Core plugin that already calls `registerProvider` | keep B — it works on DSH hosts |
 | porting a tiny pure-doc bundle | A keeps the code smallest |
 
 - **Route A** preloads every body at startup. Simple, one file read per skill.
@@ -54,7 +54,7 @@ Choose by **skill shape**, not by "Core vs TUI":
 
 The registry is host + per-scope layered; **the nearest layer's entry wins a duplicate skill name outright**. It does **not** hide the whole Host layer: when both layers register a same-named skill, the nearer one wins and the Host entry is shadowed (not deleted).
 
-Caveat on directory discovery: that precedence is about *registered* entries. In dsh-TUI's default preset `skill-filesystem` is disabled, so files dropped in `~/.dsh/skills/` (or `~/.agents/skills/`, project `.agents/skills/`) are **not** auto-registered — there is nothing to shadow until a plugin registers the skill. Do not claim "user skill dirs just work"; they only work where `skill-filesystem` is enabled (e.g. a DSH Core profile).
+Caveat on directory discovery: that precedence is about *registered* entries. Some DSH hosts disable auto-discovery of user-level skill dirs (`~/.dsh/skills/` or `~/.agents/skills/`, project `.agents/skills/`) — files dropped there are **not** auto-registered, there is nothing to shadow until a plugin registers the skill. Do not claim "user skill dirs just work"; they only work where the host enables discovery.
 
 Practical consequence: bundle the skills under the plugin's own `skills/` so provenance is explicit.
 

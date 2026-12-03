@@ -1,9 +1,11 @@
 ---
 name: dsh-tui-skill-porter
-description: Get a skill working inside dsh-TUI by shipping it as a plugin. Use when a skill from DSH Core (or elsewhere) is not visible in dsh-TUI, or when packaging/creating a skill as a dsh-TUI plugin and publishing it.
+description: Package any skill as a DSH plugin. Use when a skill is not a DSH plugin (no dsh-plugin.json / cordis.patch.yml), from DSH Core, other ecosystem, or your own creation.
 ---
 <HARD-GATE>
-**dsh-TUI does not auto-discover skills.** Its default preset disables `skill-filesystem` and `tool-skill`, so a skill can only reach the registry by being registered from a plugin. This skill covers the whole job: take a skill you have (e.g. from DSH Core), package it as a dsh-TUI plugin, register it correctly, verify it, and publish it if you want others to install it.
+**DSH host does not auto-discover skills.** A skill can only reach the registry by being registered from a plugin. This skill covers the whole job: take a skill you have (e.g. from DSH Core), package it as a DSH plugin, register it correctly, verify it, and publish it if you want others to install it.
+
+**Current verification:** tested on dsh-TUI `0.20.2` / DSH Core `0.2.2-rc.5`. Other DSH hosts (desktop, web, etc.) are not yet tested — verify before shipping there.
 </HARD-GATE>
 
 **Version anchor:** verified against dsh-TUI `0.20.2` / DSH Core `0.2.2-rc.5`. DSH-TUI ships near-daily; if you upgrade the host, re-run `pnpm verify` and re-check the SKILL.md rules below against the new preset before shipping.
@@ -17,7 +19,7 @@ Scripts: `node_modules/dsh-tui-skill-porter/scripts/` — `verify-migration.mjs`
 **Step 0 (mandatory):** `ls` the scripts/ and references/ dirs above to inventory what is installed. Never `git clone` for assets already in the package.
 
 ## Golden Rule
-`ctx.skills` exposes **both** entry points in dsh-TUI — same registry, two shapes:
+`ctx.skills` exposes **both** entry points on DSH hosts — same registry, two shapes:
 - **Route A** `ctx.get('skills')?.register?.(oneSkill)` — few pure-doc skills, bodies preloaded.
 - **Route B** `ctx.skills.registerProvider({ list, get })` — many skills, or skills with `scripts/` / `references/`.
 
@@ -27,7 +29,7 @@ Four rules hold on both routes:
 3. **`source: 'custom'`** for plugin-supplied skills. `'bundled'` means "shipped with DSH itself" and misranks your catalog.
 4. **Never stack both routes for the same skill.** Two registrations create duplicate or shadowed entries.
 
-Layers are host + per-scope; only a **same-name** entry in a nearer scope wins. Note: dsh-TUI's default preset disables `skill-filesystem`, so user-level dirs (`~/.dsh/skills`, `~/.agents/skills`, project `.agents/skills`) are **not** auto-discovered — a skill has to reach the registry through a plugin (Route A/B) to be visible. The same-name precedence only matters once entries exist.
+Layers are host + per-scope; only a **same-name** entry in a nearer scope wins. Note: some DSH hosts disable auto-discovery of user-level skill dirs (`~/.dsh/skills`, `~/.agents/skills`, project `.agents/skills`) — a skill has to reach the registry through a plugin (Route A/B) to be visible. The same-name precedence only matters once entries exist.
 
 ## Which Route
 | Signal | Route |

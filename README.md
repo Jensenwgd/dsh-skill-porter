@@ -1,45 +1,42 @@
 # dsh-tui-skill-porter
 
-> **Get a skill working in dsh-TUI — by shipping it as a plugin.**
+> **把任意 skill 打包成 DSH 插件。**
 
-**在 dsh-TUI 里用上 skill——通过插件方式装进来。** dsh-TUI 默认不自动发现外部技能，技能必须以插件形式注册；本指南：把 DSH Core（或别处、或自己创建的）技能打包成 TUI 插件，从而在 TUI 上可以使用 skill。
+本指南把**不是 DSH 插件规范的 skill**（你自己创建的，或其他 ecosystem 的）打包成 DSH 插件，从而在 DSH 体系中使用。
+
+**当前已在 dsh-TUI 上验证通过；其他 DSH host（desktop、web 等）未测，欢迎反馈。**
+
+**前提判断：**
+- 如果目标 skill 已经是 DSH 插件（自带 `dsh-plugin.json`、`cordis.patch.yml`），直接 `dsh plugin add` 安装即可，**不需要** skill porter。
+- 如果目标 skill 只是一组 `SKILL.md` + 文件，不符合 DSH 插件规范，才需要 skill porter 把它打包成可安装的 DSH 插件。
 
 ---
 
 ## ✨ 为什么需要这个 skill
 
-### dsh-TUI 的困境
-
-dsh-TUI 在 `dsh-base` 之上打**减法补丁**：core 服务（`ctx.agents`/`ctx.tools`/`ctx.llm`）齐全（`@deepseek-ai/dsh-base` 就在 profile 的 `bundles[0]`），但它默认关掉了技能自动发现的两行：
-
-| 被关掉 | 后果 |
-|--------|------|
-| `skill-filesystem` | 不再自动发现 `~/.dsh/skills`、`~/.agents/skills`、项目 `.agents/skills` 下的 `SKILL.md` |
-| `tool-skill` | 模型侧 `skill` 工具消失，`<available_skills>` 目录注入消失 |
-
-**结果：Core 里"开箱即用"的技能，在 TUI 里必须在插件中显式注册** —— 这是"必须自己注册 skill"的真正原因，不是能力缺失，是自动发现那条路被默认关了。
+DSH 体系的技能默认不会自动发现外部 skill 目录。一个 skill 要在 DSH host 中可用，必须以插件形式显式注册到 registry：
 
 | 问题 | 根源 |
 |------|------|
-| **技能不自动出现** | TUI 默认禁用 `skill-filesystem` + `tool-skill` 两行（见 `cordis.patch.yml`） |
-| **Core 插件不能直接搬** | Core 插件靠自动发现 + provider；TUI 关了发现，需在 `apply()` 里显式注册 |
-| **注册入口辨析** | `registerProvider()` 与 `register()` 在 TUI 上**都存在**（同一 registry 的两个入口），区别在正文加载策略 |
+| **技能不自动出现** | DSH host 默认不扫描 `~/.dsh/skills`、`~/.agents/skills`、项目 `.agents/skills` 等目录 |
+| **Core 插件不能直接用** | Core 插件靠自动发现 + provider；非插件规范的 skill 缺少 `apply()` 注册入口 |
+| **注册入口辨析** | `registerProvider()` 与 `register()` 在 DSH host 上**都存在**（同一 registry 的两个入口），区别在正文加载策略 |
 | **Preset 层遮蔽 Host 层** | 同名技能时 preset 层条目胜出；用户级技能目录若与插件技能重名会被遮蔽 |
 
-**结果：想用 DSH Core 的成熟技能/插件，在 TUI 里得重新适配。**
+**结果：不是 DSH 插件规范的 skill，在 DSH host 里必须重新打包成插件才能用。** 这是 skill porter 解决的问题。
 
 ---
 
 ### 这个 skill 解决什么问题
 
-**把 DSH Core 的技能/插件迁移到 TUI 的方法论工具化。**
+**把任意 skill 打包成 DSH 插件的方法论工具化。**
 
 装上这个 skill，你可以：
 
 | 场景 | 用法 |
 |------|------|
-| **迁移 DSH Core 技能到 TUI** | `/dsh-tui-skill-porter` → 给出迁移步骤、API 对照、避坑清单 |
-| **把已有 skill 注册成 TUI 插件** | `/dsh-tui-skill-porter` → 技能目录 → 插件结构 → 注册验证 |
+| **把非 DSH 插件的 skill 打包成 DSH 插件** | `/dsh-tui-skill-porter` → 给出打包步骤、API 对照、避坑清单 |
+| **把已有 skill 注册成 DSH 插件** | `/dsh-tui-skill-porter` → 技能目录 → 插件结构 → 注册验证 |
 | **调试插件不加载** | `/dsh-tui-skill-porter` → 给出调试清单、验证命令、常见报错对照 |
 | **发布插件** | `/dsh-tui-skill-porter` → 给出预发布清单、版本管理、CI/CD 配置 |
 
@@ -94,11 +91,11 @@ allowBuilds:
 
 ### 开始迁移一个 skill
 
-安装完成后，你手里应该已经有了要迁移的 skill（通常来自 DSH Core）。把它放进插件的 `skills/` 目录：
+安装完成后，你手里应该已经有了要打包的 skill（来自 DSH Core、其他 ecosystem 或自己创建的）。把它放进插件的 `skills/` 目录：
 
 ```bash
-# 示例：把 DHS Core 的某个 skill 复制进插件
-cp -r /path/to/dsh-core/skills/my-skill dsh-tui-skill-porter/skills/my-skill
+# 示例：把某个 skill 复制进插件
+cp -r /path/to/skill/my-skill dsh-tui-skill-porter/skills/my-skill
 ```
 
 要求：
@@ -119,11 +116,15 @@ node scripts/test-register.mjs                # 无头注册测试（无 settle-
 node scripts/doctor.mjs                       # 六合一健康检查
 ```
 
-全部通过后，重启 TUI，`/skill` 就能看到迁进来的技能。
+全部通过后，安装到你的 DSH profile，`/skill` 就能看到打包进来的技能：
+
+```bash
+dsh plugin --profile <你的-profile> add "file:$(pwd)"
+```
 
 ### 示例：直接从 GitHub 链接安装一个 skill
 
-如果 skill 源在 GitHub 上，先 clone 到本地，再按上面的步骤迁移：
+如果 skill 源在 GitHub 上，先 clone 到本地，再按上面的步骤打包：
 
 ```bash
 # 1. 克隆 skill 源仓库
@@ -143,17 +144,11 @@ node scripts/check-manifest.mjs
 node scripts/test-register.mjs
 node scripts/doctor.mjs
 
-# 4. 跑完整的验证
-node scripts/verify-migration.mjs --self
-node scripts/check-manifest.mjs
-node scripts/test-register.mjs
-node scripts/doctor.mjs
-
-# 5. 安装到 TUI
-dsh plugin --profile dsh-tui add "file:$(pwd)"
+# 5. 安装到 DSH
+dsh plugin --profile <你的-profile> add "file:$(pwd)"
 ```
 
-全部通过后，重启 TUI，`/skill` 就能看到迁进来的技能。
+全部通过后，安装到你的 DSH profile，`/skill` 就能看到打包进来的技能。
 
 > 本仓库是**单技能 Route A 示例**：`src/index.ts` 只硬编码注册 porter 技能本身，不遍历 `skills/`。本插件自身只带一个技能；如果你要给自己打包的 skill 注册进 dsh-TUI，请复制脚手架并编辑 `apply()`，把 `register()` 挂上你自己的 SKILL.md —— 不只是把文件丢进 `skills/`。
 >
@@ -161,16 +156,13 @@ dsh plugin --profile dsh-tui add "file:$(pwd)"
 >
 
 
-### 重启 TUI 并验证（新装通常无需重启）
+### 重启 host 并验证（新装通常无需重启）
 
 ```bash
 dsh-tui
 ```
 
-> **TUI 会热加载新装插件**：`dsh plugin add` 完成后正在运行的 TUI 自动收编，
-> `/skill` 直接可见。需**完全退出 TUI 再重开**的仅两种情况：对已加载的插件
-> 做了 `remove` + `add`（旧模块在 import 缓存里，热加载不会重新 `apply()`）；
-> 热加载失败（`/plugin list` 状态异常）时的兜底。
+> **DSH host 会热加载新装插件**：`dsh plugin add` 完成后正在运行的 host 自动收编，`/skill` 直接可见。需**完全退出 host 再重开**的仅两种情况：对已加载的插件做了 `remove` + `add`（旧模块在 import 缓存里，热加载不会重新 `apply()`）；热加载失败（`/plugin list` 状态异常）时的兜底。
 
 进会话后：
 
@@ -194,16 +186,16 @@ node scripts/check-registration-sync.mjs       # 同步注册回归门
 
 ## ⚠️ Porter 的边界与局限性
 
-skill Porter 只做一件事：**把你已经准备好的 skill 目录，打包成 dsh-TUI 插件，注册进 TUI，验证通过后就能在 `/skill` 里看到。**
+skill Porter 只做一件事：**把你已经准备好的 skill 目录，打包成 DSH 插件，注册进 host，验证通过后就能在 `/skill` 里看到。**
 
 它**不做** skill 内容方面的任何适配或增强：
 
 - 不修改你 skill 的 `SKILL.md` 正文；
 - 不改动 skill 的逻辑、提示词、工具定义；
-- 不把 Core 里的特性“移植”到 TUI 里；
-- 不保证被迁移的 skill 在 TUI 上一定能工作——能不能用，取决于 skill 本身和 TUI 的兼容性，那是你的事。
+- 不把 Core 里的特性“移植”到 host 里；
+- 不保证被迁移的 skill 在 host 上一定能工作——能不能用，取决于 skill 本身和 host 的兼容性，那是你的事。
 
-Porter 的职责到此为止。你负责 skill 是什么、来自哪里、能不能工作；Porter 负责把它注册成一个 dsh-TUI 插件，完事儿。
+Porter 的职责到此为止。你负责 skill 是什么、来自哪里、能不能工作；Porter 负责把它注册成一个 DSH 插件，完事儿。
 
 ---
 

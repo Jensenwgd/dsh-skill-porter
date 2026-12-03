@@ -4,15 +4,15 @@
 
 ```bash
 # from a git remote (recommended for consumers)
-dsh plugin --profile dsh-tui add https://github.com/<you>/dsh-tui-my-plugin.git
+dsh plugin --profile <你的-profile> add https://github.com/<you>/dsh-tui-my-plugin.git
 
 # from a local checkout (development)
-dsh plugin --profile dsh-tui add "file:../my-plugin"
+dsh plugin --profile <你的-profile> add "file:../my-plugin"
 ```
 
 `dsh plugin` forwards its arguments to `pnpm` inside the profile directory. A bare `https://github.com/...` URL is resolved as a git dependency and fetched as a tarball; the `git+` prefix is also accepted.
 
-Then confirm the skill appears in `/skill`. A **newly installed** plugin hot-loads: the running TUI's admission loader picks it up within ~200 ms, no restart needed. A **full restart** (quit from tray, relaunch) is required only when **upgrading an already-loaded plugin** — the old module stays in the import cache and hot-load will not re-run `apply()` — or as a fallback when `/plugin list` shows the plugin failed to admit.
+Then confirm the skill appears in `/skill`. A **newly installed** plugin hot-loads: the running host's admission loader picks it up within ~200 ms, no restart needed. A **full restart** (quit and relaunch the host) is required only when **upgrading an already-loaded plugin** — the old module stays in the import cache and hot-load will not re-run `apply()` — or as a fallback when `/plugin list` shows the plugin failed to admit.
 
 ## Maintaining
 
@@ -20,8 +20,8 @@ Then confirm the skill appears in `/skill`. A **newly installed** plugin hot-loa
 # after editing skills/ or src/
 pnpm build
 node scripts/test-register.mjs          # headless sanity first
-dsh plugin --profile dsh-tui remove my-plugin
-dsh plugin --profile dsh-tui add "file:$(pwd)"
+dsh plugin --profile <你的-profile> remove my-plugin
+dsh plugin --profile <你的-profile> add "file:$(pwd)"
 ```
 
 Removing before adding is not strictly required for `file:` deps, but it guarantees the profile lockfile and `node_modules` copy are refreshed. A plain `add` over an existing install may keep the previous snapshot.
@@ -31,7 +31,7 @@ Bump `version` in `package.json`, `dsh-plugin.json`, and the git tag together, o
 ## Uninstall
 
 ```bash
-dsh plugin --profile dsh-tui remove my-plugin
+dsh plugin --profile <你的-profile> remove my-plugin
 ```
 
 What it does:
@@ -98,8 +98,8 @@ The bash samples assume a POSIX shell. PowerShell equivalents:
 ```powershell
 # build + reinstall
 pnpm build
-dsh plugin --profile dsh-tui remove my-plugin
-dsh plugin --profile dsh-tui add "file:$PWD"
+dsh plugin --profile <你的-profile> remove my-plugin
+dsh plugin --profile <你的-profile> add "file:$PWD"
 
 # headless checks
 node scripts/test-register.mjs
@@ -112,9 +112,9 @@ node scripts/check-manifest.mjs
 # dev.ps1 - put in plugin root
 $ErrorActionPreference = 'Stop'
 pnpm build
-dsh plugin --profile dsh-tui remove my-plugin 2>$null
-dsh plugin --profile dsh-tui add "file:$PWD"
-Write-Host 'Restart TUI: dsh-tui'
+dsh plugin --profile <你的-profile> remove my-plugin 2>$null
+dsh plugin --profile <你的-profile> add "file:$PWD"
+Write-Host 'Restart host: dsh-tui'
 ```
 
 Windows-specific gotchas:
