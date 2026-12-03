@@ -6,6 +6,9 @@
  * ~40 lines and the last ~20 lines survive; everything between is expendable.
  * Therefore the rules, asset paths, and checklists must live in those zones.
  *
+ * Note: the head/tail survivor zones are this script's own layout contract,
+ * not a dsh-TUI host runtime guarantee; a host upgrade may change truncation.
+ *
  * Usage: node scripts/check-skill-size.mjs
  * Exits 0 when every skill satisfies the layout contract.
  */

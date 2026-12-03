@@ -13,6 +13,7 @@ Base directory: `node_modules/dsh-tui-skill-porter/skills/dsh-tui-skill-porter/`
 Full guide: `<base>/SKILL.md` — may be truncated at runtime, read with file tools
 References: `<base>/references/` — `scaffolding.md`, `registration.md`, `verification.md`, `lifecycle.md`
 Scripts: `node_modules/dsh-tui-skill-porter/scripts/` — `verify-migration.mjs`, `check-manifest.mjs`, `check-docs.mjs`, `test-register.mjs`, `doctor.mjs`, `check-skill-size.mjs`, `check-registration-sync.mjs`
+> Paths above are the pnpm default install location; your actual location may differ by profile or install method — `ls` to confirm before referencing them.
 **Step 0 (mandatory):** `ls` the scripts/ and references/ dirs above to inventory what is installed. Never `git clone` for assets already in the package.
 
 ## Golden Rule
@@ -36,6 +37,8 @@ Layers are host + per-scope; only a **same-name** entry in a nearer scope wins. 
 | 10+ skills, or token budget matters | B |
 | porting a DSH-core plugin that already calls `registerProvider` | keep B |
 
+> **例外**：Route A 也可以带 `references/` / `scripts/`，只要在 `register()` 里传 `resourceBase`，相对路径就能解析（本仓库即为该例外）。多技能或懒加载仍优先 B。
+>
 > **Route A + `resourceBase` variant.** Route A (`register()`) can also serve a
 > few skills that carry `references/`/`scripts/`, by passing `resourceBase` on
 > the `register()` call so relative paths resolve against the skill directory.
