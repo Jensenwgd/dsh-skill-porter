@@ -72,8 +72,6 @@ pnpm approve "<id>"
 ```
 
 > ⚠️ **不要直接写裸包名**：`pnpm approve dsh-tui-skill-porter` 会报 `not awaiting approval`。git 源安装时 pending 条目的 key 是 codeload tarball URL，必须用 `pnpm permissions list` 里复制的完整标识符。
->
-> **升级再审一次**：git 源每次升级 commit，tarball URL 会变化，技能会重新进入待批状态，升级后需再次运行上面两条命令重新 approve。这是 pnpm 的供应链安全行为（权限按内容 hash 锚定），升级时多这一步是 by design。
 
 ---
 
