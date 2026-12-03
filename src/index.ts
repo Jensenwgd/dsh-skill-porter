@@ -64,19 +64,32 @@ function decodeScalar(raw: string): string | undefined {
 
 /**
  * Parse YAML frontmatter from a SKILL.md. Strips a UTF-8 BOM, handles quoted
- * scalars, and keeps any colon inside a value. Dogfoods the parser taught in
- * `references/scaffolding.md` (decodeScalar + BOM strip), not a toy subset.
+ * scalars and block scalars (`description: >` / `|-`), and keeps any colon
+ * inside a value. Dogfoods the parser taught in `references/scaffolding.md`
+ * (decodeScalar + BOM strip + block-join), not a toy subset.
  */
 function parseFrontmatter(content: string): { name: string; description: string; whenToUse?: string; body: string } | null {
   const raw = content.charCodeAt(0) === 0xfeff ? content.slice(1) : content
   const match = raw.match(/^---[\r\n]+([\s\S]*?)[\r\n]+---[\r\n]+([\s\S]*)$/)
   if (!match) return null
   const fm: Record<string, string> = {}
-  for (const line of match[1].split(/\r?\n/)) {
-    const m = line.match(/^(\w+):\s*(.*)$/)
+  const lines = match[1].split(/\r?\n/)
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^([A-Za-z][\w-]*):\s*(.*)$/)
     if (!m) continue
-    const value = decodeScalar(m[2])
-    if (value !== undefined) fm[m[1]] = value
+    const key = m[1]
+    const inline = m[2].trim()
+    if (/^[|>][-+]?$/.test(inline)) {
+      const block: string[] = []
+      for (let j = i + 1; j < lines.length; j++) {
+        if (/^\s+\S/.test(lines[j]) || lines[j].trim() === '') block.push(lines[j].replace(/^\s+/, ''))
+        else break
+      }
+      fm[key] = (inline.startsWith('|') ? block.join('\n') : block.join(' ')).trim()
+    } else {
+      const value = decodeScalar(inline)
+      if (value !== undefined) fm[key] = value
+    }
   }
   if (!fm.name) return null
   return {

@@ -184,7 +184,7 @@ interface SkillLocator {
 /** Decode a single-line YAML scalar: plain, single-quoted, or double-quoted. */
 function decodeScalar(raw: string): string | undefined {
   const value = raw.trim()
-  if (value === '' || value === '|' || value === '>') return undefined
+  if (value === '' || value === '|' || value === '>' || value === '|-' || value === '>-') return undefined
   if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
     try { return JSON.parse(value) as string } catch { return value.slice(1, -1) }
   }
@@ -194,17 +194,33 @@ function decodeScalar(raw: string): string | undefined {
   return value
 }
 
-/** Split SKILL.md into frontmatter scalars and body. Strips a UTF-8 BOM. */
+/**
+ * Split SKILL.md into frontmatter scalars and body. Strips a UTF-8 BOM.
+ * Handles block scalars (`description: >` / `|-`): the following indented
+ * lines are joined, so a real skill's multi-line description is not reduced
+ * to the literal ">".
+ */
 function parseFrontmatter(text: string) {
   const raw = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text
   const match = raw.match(/^---[\r\n]+([\s\S]*?)[\r\n]+---[\r\n]+([\s\S]*)$/)
   if (!match) return null
   const fields: Record<string, string> = {}
-  for (const line of match[1].split(/\r?\n/)) {
-    const m = line.match(/^([A-Za-z][\w-]*):\s*(.*)$/)
-    if (m && ['name', 'description', 'whenToUse'].includes(m[1])) {
-      const value = decodeScalar(m[2])
-      if (value !== undefined) fields[m[1]] = value
+  const lines = match[1].split(/\r?\n/)
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^([A-Za-z][\w-]*):\s*(.*)$/)
+    if (!m || !['name', 'description', 'whenToUse'].includes(m[1])) continue
+    const key = m[1]
+    const inline = m[2].trim()
+    if (/^[|>][-+]?$/.test(inline)) {
+      const block: string[] = []
+      for (let j = i + 1; j < lines.length; j++) {
+        if (/^\s+\S/.test(lines[j]) || lines[j].trim() === '') block.push(lines[j].replace(/^\s+/, ''))
+        else break
+      }
+      fields[key] = (inline.startsWith('|') ? block.join('\n') : block.join(' ')).trim()
+    } else {
+      const value = decodeScalar(inline)
+      if (value !== undefined) fields[key] = value
     }
   }
   return { fields, body: match[2].trim() }
@@ -294,13 +310,50 @@ export const name = 'dsh-my-plugin'
 export type Config = Record<string, never>
 export const Config = {}
 
+/** Decode a single-line YAML scalar: plain, single-quoted, or double-quoted. */
+function decodeScalar(raw: string): string | undefined {
+  const value = raw.trim()
+  if (value === '' || value === '|' || value === '>' || value === '|-' || value === '>-') return undefined
+  if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
+    try { return JSON.parse(value) as string } catch { return value.slice(1, -1) }
+  }
+  if (value.length >= 2 && value.startsWith("'") && value.endsWith("'")) {
+    return value.slice(1, -1).replace(/''/g, "'")
+  }
+  return value
+}
+
+/**
+ * Parse the frontmatter keys we care about. Handles plain, quoted, and the
+ * block scalars real skills use (`description: >` / `description: |-`). A
+ * first-line-only parser silently turns a block description into the literal
+ * string ">" or "|-", registering an empty description — strip the block
+ * indicator and join the following indented lines instead.
+ */
 function parseFrontmatter(content: string) {
-  const match = content.match(/^---[\r\n]+([\s\S]*?)[\r\n]+---[\r\n]+([\s\S]*)$/)
+  const raw = content.charCodeAt(0) === 0xfeff ? content.slice(1) : content
+  const match = raw.match(/^---[\r\n]+([\s\S]*?)[\r\n]+---[\r\n]+([\s\S]*)$/)
   if (!match) return null
   const fm: Record<string, string> = {}
-  for (const line of match[1].split(/\r?\n/)) {
-    const m = line.match(/^(\w+):\s*(.*)$/)
-    if (m) fm[m[1]] = m[2].trim()
+  const lines = match[1].split(/\r?\n/)
+  for (let i = 0; i < lines.length; i++) {
+    const m = lines[i].match(/^([A-Za-z][\w-]*):\s*(.*)$/)
+    if (!m) continue
+    const key = m[1]
+    const inline = m[2].trim()
+    // Block scalar: `key: >`, `key: |-`, `key: |`, `key: >-`
+    if (/^[|>][-+]?$/.test(inline)) {
+      const block: string[] = []
+      for (let j = i + 1; j < lines.length; j++) {
+        if (/^\s+\S/.test(lines[j]) || lines[j].trim() === '') block.push(lines[j].replace(/^\s+/, ''))
+        else break
+      }
+      const joined = inline.startsWith('|') ? block.join('\n') : block.join(' ')
+      fm[key] = joined.trim()
+    } else {
+      const value = decodeScalar(inline)
+      if (value !== undefined) fm[key] = value
+    }
   }
   return { fm, body: match[2].trim() }
 }
@@ -320,7 +373,8 @@ export function apply(ctx: Context): void {
   }
   for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
     if (!entry.isDirectory()) continue
-    const skillPath = join(SKILLS_ROOT, entry.name, 'SKILL.md')
+    const skillDir = join(SKILLS_ROOT, entry.name)
+    const skillPath = join(skillDir, 'SKILL.md')
     try {
       const parsed = parseFrontmatter(readFileSync(skillPath, 'utf-8'))
       if (!parsed?.fm.name) {
@@ -329,12 +383,15 @@ export function apply(ctx: Context): void {
       }
       ctx.get('skills')?.register?.({
         name: parsed.fm.name,
-        description: parsed.fm.description,
+        description: parsed.fm.description ?? '',
         whenToUse: parsed.fm.whenToUse,
         content: parsed.body,
         path: skillPath,
         provider: name,
         source: 'custom',
+        // rule 2: always carry the skill directory so any relative asset
+        // (references/, scripts/, examples/, themes/, custom dirs) resolves.
+        resourceBase: { kind: 'directory', path: skillDir },
       })
     } catch (err) {
       ctx.get('logger')?.error?.(`[${name}] failed to register ${entry.name}`, err)
@@ -349,6 +406,8 @@ Notes:
 
 - `provider: name` — reference the exported constant, never a hardcoded string. A rename then propagates automatically instead of leaving stale provenance.
 - `sort()` on directory entries keeps registration order stable across platforms.
+- **`resourceBase` is carried unconditionally.** Any skill subdirectory — `references/`, `scripts/`, but also `examples/`, `themes/`, `canvas-fonts/`, or a language tree like `python/` — is only resolvable if `resourceBase` points at the skill directory. Leaving it off because a skill has no `references/`/`scripts/` is the most common silent breakage after migration.
+- **The frontmatter parser must handle block scalars.** Real skills write `description: >` or `description: |-`; a first-line-only parser registers the literal string `">"`/`"|-"` as the description. `decodeScalar` + the block-scalar branch above cover plain, quoted, and folded/literal YAML.
 - **Sync registration is the whole point of Route A.** The old async `registerAllSkills(ctx).catch(...)` pattern is a bug: the first catalog snapshot can run before the walk finishes, and the skill silently never appears. If you cannot go sync, use Route B — `registerProvider()` is synchronous and the registry awaits `list()`/`get()`.
 - Wrap each skill's read in try/catch so one malformed skill logs and skips instead of taking down the plugin.
 

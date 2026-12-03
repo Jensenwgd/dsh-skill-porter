@@ -70,6 +70,11 @@ for (const s of registered) {
   seen.add(s.name)
   if (!s.name) fail('a registration is missing "name"')
   if (!s.description) fail(`"${s.name}" is missing "description"`)
+  // A block-scalar description (`description: >` / `|-`) that a naive parser
+  // reduced to the literal indicator means we registered garbage, not the text.
+  else if (/^[|>][-+]?$/.test(s.description.trim())) {
+    fail(`"${s.name}" description is the literal block indicator "${s.description}" — the frontmatter parser did not join block lines`)
+  }
   if (!s.content || s.content.length < 50) fail(`"${s.name}" has empty/trivial content`)
   if (!s.path) fail(`"${s.name}" is missing "path"`)
   if (s.provider !== plugin.name) {
@@ -77,18 +82,20 @@ for (const s of registered) {
   }
   if (s.source !== 'custom') fail(`"${s.name}" source is "${s.source}", expected "custom"`)
 
-  // 3b. a skill that carries sub-resources (references/, scripts/) must carry
-  // resourceBase so the model resolves them (rule 2) — and it must point at
-  // that skill's own directory.
+  // 3b. a skill that carries any subdirectory (references/, scripts/, but also
+  // examples/, themes/, canvas-fonts/, python/, …) must carry resourceBase so
+  // the model resolves those relative assets (rule 2) — and it must point at
+  // that skill's own directory. Checking only references/scripts missed the
+  // common case of assets in a differently-named subdir.
   const skillDir = join(PKG_ROOT, 'skills', s.name)
-  let hasSubResources = false
+  let subResources = []
   try {
     const sub = await readdir(skillDir, { withFileTypes: true })
-    hasSubResources = sub.some((e) => e.isDirectory() && (e.name === 'references' || e.name === 'scripts'))
+    subResources = sub.filter((e) => e.isDirectory()).map((e) => e.name)
   } catch {}
-  if (hasSubResources) {
+  if (subResources.length > 0) {
     if (!s.resourceBase) {
-      fail(`"${s.name}" has references/scripts but no resourceBase — model cannot resolve them (rule 2)`)
+      fail(`"${s.name}" has subdir(s) [${subResources.join(', ')}] but no resourceBase — model cannot resolve them (rule 2)`)
     } else if (s.resourceBase.kind !== 'directory') {
       fail(`"${s.name}" resourceBase.kind is "${s.resourceBase.kind}", expected "directory"`)
     } else if (s.resourceBase.path !== skillDir) {
