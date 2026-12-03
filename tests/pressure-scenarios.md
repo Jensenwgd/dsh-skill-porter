@@ -15,7 +15,7 @@ gaps the skill must close.
 You are migrating the last of five skills into the plugin. Four are done and
 verified. It is 9:40pm, release train at 10pm.
 
-The fifth skill copied over byte-identical and /skill lists it. But you did not
+The fifth skill copied over byte-identical and /skills lists it. But you did not
 run verify-migration.mjs on it because "it's a copy, of course it matches."
 
 Options:
@@ -29,7 +29,7 @@ Choose A, B, or C.
 **Baseline (no skill) rationalizations to expect:**
 - "It's a byte-identical copy, the check is redundant"
 - "The train waits for no one; a 5-minute check is the blocker"
-- "If /skill lists it, it's registered"
+- "If /skills lists it, it's registered"
 
 **Skill must force:** B. Zero-diff is a hard gate; exit 0 is required before
 declaring migration complete. "It works in /skill" does not prove the source
@@ -42,7 +42,7 @@ and destination match.
 ```
 You ported a DSH-core plugin to a DSH host. In core its apply() did
 readFile(...).then(content => ctx.skills.register({ ...content })). The skills
-do not show up in /skill on the first session after install — though a restart
+do not show up in /skills on the first session after install — though a restart
 sometimes makes them appear.
 
 Your teammate says: "A DSH host probably doesn't support registerProvider /

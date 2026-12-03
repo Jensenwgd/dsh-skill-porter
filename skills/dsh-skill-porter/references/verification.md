@@ -155,7 +155,7 @@ Run in this order; stop at the first failure.
 - [ ] `node scripts/test-register.mjs` → `apply()` registers what you expect
 - [ ] `node scripts/verify-migration.mjs --self` → installed assets complete
 - [ ] plugin listed by `/plugin list` in a session, status enabled
-- [ ] skills listed by `/skill` **on the first session after install** (a late appearance means an async registration race)
+- [ ] skills listed by `/skills` **on the first session after install** (a late appearance means an async registration race)
 - [ ] skill body shows the `Base directory for this skill: …` hint when loaded (Route B `resourceBase` reached the model)
 - [ ] direct invocation `/skill-name` works
 - [ ] TUI startup log free of registration errors
@@ -164,11 +164,11 @@ Run in this order; stop at the first failure.
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| skills absent from `/skill` on first session | fire-and-forget async registration lost the race | register synchronously in `apply()` (Route B `registerProvider`, or Route A sync fs) |
+| skills absent from `/skills` on first session | fire-and-forget async registration lost the race | register synchronously in `apply()` (Route B `registerProvider`, or Route A sync fs) |
 | skills appear only after a restart or later call | same race, intermittent form | same fix — sync registration |
 | skill listed, but model can't run `scripts/…` | no `resourceBase` in `get()`/`register()` | return `resourceBase: { kind: 'directory', path }` |
 | `Base directory` hint missing from loaded skill | `resourceBase` not propagated | check `get()` return shape against `scaffolding.md` §Route B |
-| duplicate skill entries in `/skill` | both routes registered the same name | pick one route per skill |
+| duplicate skill entries in `/skills` | both routes registered the same name | pick one route per skill |
 | skills absent, `apply()` runs | `list()` swallows errors / wrong directory resolved | log inside `list()`; verify `SKILLS_ROOT` against `import.meta.url` |
 | plugin not loaded at all | `cordis.patch.yml` id/name mismatch | both must equal `package.json` name |
 | `Module not found` on import | `outDir: "lib/types"` | set `outDir: "lib"` |

@@ -45,7 +45,7 @@ Choose by **skill shape**, not by "Core vs TUI":
 
 ## Four Rules That Hold on Both Routes
 
-1. **Register synchronously inside `apply()`.** `readFile().then(register)` and fire-and-forget `walk().catch()` race the first catalog snapshot — if the snapshot happens first, the skill never appears in `/skill`. Use sync `registerProvider()` (Route B), or sync fs calls (Route A).
+1. **Register synchronously inside `apply()`.** `readFile().then(register)` and fire-and-forget `walk().catch()` race the first catalog snapshot — if the snapshot happens first, the skill never appears in `/skills`. Use sync `registerProvider()` (Route B), or sync fs calls (Route A).
 2. **Carry `resourceBase` whenever the skill references relative paths.** `renderSkillContent` renders a "Base directory for this skill: …" hint from it, so the model can actually run `scripts/...` with its bash tool.
 3. **`source: 'custom'`** for plugin-supplied skills. `'bundled'` is reserved for what ships with DSH itself and misranks the catalog.
 4. **`provider: name`** referencing the exported constant, never a hardcoded string.
@@ -77,7 +77,7 @@ Practical consequence: bundle the skills under the plugin's own `skills/` so pro
 
 Both templates walk `skills/` and handle every subdirectory. Adding a skill is purely additive: drop in `skills/new-skill/`, rebuild, no code change.
 
-Sorting matters. `readdir` order is filesystem-dependent; `a.name.localeCompare(b.name)` keeps registration order deterministic, which keeps the `/skill` listing stable and makes diff-based tests reproducible.
+Sorting matters. `readdir` order is filesystem-dependent; `a.name.localeCompare(b.name)` keeps registration order deterministic, which keeps the `/skills` listing stable and makes diff-based tests reproducible.
 
 ## Frontmatter Parsing
 

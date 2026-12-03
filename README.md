@@ -54,7 +54,7 @@ dsh plugin --profile <你的-profile> add https://github.com/Jensenwgd/dsh-skill
 dsh plugin --profile <你的-profile> add "file:~/path/to/dsh-skill-porter"
 ```
 
-> **⚙️ 前提：`<你的-profile>` 必须能展示 skill。** skill 是在 host 的 `ctx.skills` 注册表里可见的，而注册表由正在 boot 的 profile 承载。一个只有 `dsh-base`、**没装 TUI app、也没配 LLM provider** 的 profile，没有任何界面能列出 skill，`--help`/`headless` 还会因缺 LLM 长时间挂起。用你平时 `dsh <app>` 实际在用的那个 profile（例如 `dsh-tui` 类含 TUI + LLM 的）。装完若 `/skill` 里没有，先查这个前提，再查本文「看不见 skill 的真正排查顺序」。
+> **⚙️ 前提：`<你的-profile>` 必须能展示 skill。** skill 是在 host 的 `ctx.skills` 注册表里可见的，而注册表由正在 boot 的 profile 承载。一个只有 `dsh-base`、**没装 TUI app、也没配 LLM provider** 的 profile，没有任何界面能列出 skill，`--help`/`headless` 还会因缺 LLM 长时间挂起。用你平时 `dsh <app>` 实际在用的那个 profile（例如 `dsh-tui` 类含 TUI + LLM 的）。装完若 `/skills` 里没有，先查这个前提，再查本文「看不见 skill 的真正排查顺序」。
 
 > **Windows 提示**：`dsh plugin add` 的依赖安装委托给 **pnpm**（host 启动器也会检测 pnpm 是否可用，缺失时提示 `npm install -g pnpm`）。在 PowerShell 中本地开发时直接 `pnpm install` 即可，**不要**用会拉起 WSL 的裸 `bash` 调用（Git Bash 需全路径 `& "C:\Program Files\Git\bin\bash.exe" -c '...'`）。
 
@@ -131,7 +131,7 @@ node scripts/test-register.mjs                # 无头注册测试（无 settle-
 node scripts/doctor.mjs                       # 六合一健康检查
 ```
 
-全部通过后，安装到你的 DSH profile，`/skill` 就能看到打包进来的技能：
+全部通过后，安装到你的 DSH profile，`/skills` 就能看到打包进来的技能：
 
 ```bash
 dsh plugin --profile <你的-profile> add "file:$(pwd)"
@@ -163,7 +163,7 @@ node scripts/doctor.mjs
 dsh plugin --profile <你的-profile> add "file:$(pwd)"
 ```
 
-全部通过后，安装到你的 DSH profile，`/skill` 就能看到打包进来的技能。
+全部通过后，安装到你的 DSH profile，`/skills` 就能看到打包进来的技能。
 
 > 本仓库是**单技能 Route A 示例**：`src/index.ts` 只硬编码注册 porter 技能本身，不遍历 `skills/`。本插件自身只带一个技能；如果你要给自己打包的 skill 注册进 DSH host，请复制脚手架并编辑 `apply()`，把 `register()` 挂上你自己的 SKILL.md —— 不只是把文件丢进 `skills/`。
 >
@@ -177,12 +177,12 @@ dsh plugin --profile <你的-profile> add "file:$(pwd)"
 dsh --profile <你的-profile>
 ```
 
-> **DSH host 会热加载新装插件**：`dsh plugin add` 完成后正在运行的 host 自动收编，`/skill` 直接可见。需**完全退出 host 再重开**的仅两种情况：对已加载的插件做了 `remove` + `add`（旧模块在 import 缓存里，热加载不会重新 `apply()`）；热加载失败（`/plugin list` 状态异常）时的兜底。
+> **DSH host 会热加载新装插件**：`dsh plugin add` 完成后正在运行的 host 自动收编，`/skills` 直接可见。需**完全退出 host 再重开**的仅两种情况：对已加载的插件做了 `remove` + `add`（旧模块在 import 缓存里，热加载不会重新 `apply()`）；热加载失败（`/plugin list` 状态异常）时的兜底。
 
 进会话后：
 
 ```bash
-/skill          # 应该看到 dsh-skill-porter 技能
+/skills         # 应该看到 dsh-skill-porter 技能
 /dsh-skill-porter  # 查看插件开发指南
 ```
 
@@ -201,7 +201,7 @@ node scripts/check-registration-sync.mjs       # 同步注册回归门
 
 ## ⚠️ Porter 的边界与局限性
 
-skill Porter 只做一件事：**把你已经准备好的 skill 目录，打包成 DSH 插件，注册进 host，验证通过后就能在 `/skill` 里看到。**
+skill Porter 只做一件事：**把你已经准备好的 skill 目录，打包成 DSH 插件，注册进 host，验证通过后就能在 `/skills` 里看到。**
 
 它**不做** skill 内容方面的任何适配或增强：
 
@@ -331,7 +331,7 @@ node scripts/verify-migration.mjs --diff <a> <b>
 - [ ] `package.json` files 包含 "skills"
 - [ ] `pnpm build` 成功产出 `lib/index.js`
 - [ ] `dsh plugin --profile <你的-profile> add file:../my-plugin` 安装成功
-- [ ] `/skill` 能看到技能（新装热加载，通常无需重启）
+- [ ] `/skills` 能看到技能（新装热加载，通常无需重启）
 - [ ] `/skill-name` 直接调用生效
 
 ---
@@ -354,7 +354,7 @@ dsh plugin --profile <你的-profile> add "file:../dsh-skill-porter"
 
 # 重启 host 验证（新装热加载，通常无需重启）
 dsh --profile <你的-profile>
-/skill  # 应该看到 dsh-skill-porter
+/skills  # 应该看到 dsh-skill-porter
 /dsh-skill-porter  # 测试触发
 ```
 

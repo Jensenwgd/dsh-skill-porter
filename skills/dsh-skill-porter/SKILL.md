@@ -117,7 +117,7 @@ node scripts/doctor.mjs            # full health check
 Interactive (running TUI):
 ```
 /plugin list     # plugin present and enabled?
-/skill           # skill listed?
+/skills          # skill listed?
 /skill-name      # direct invocation
 ```
 `/skill-name` works without declaring anything: the TUI synthesizes a `/name`
@@ -157,7 +157,7 @@ Minimum gate:
 ```markdown
 ---
 name: skill-name
-description: One-line description for the /skill picker
+description: One-line description for the /skills picker
 whenToUse: Optional trigger guidance
 ---
 # Skill body
@@ -165,7 +165,7 @@ whenToUse: Optional trigger guidance
 | Field | Required | Notes |
 |---|---|---|
 | `name` | yes | kebab-case, matches directory name |
-| `description` | yes | shown in `/skill` |
+| `description` | yes | shown in `/skills` |
 | `whenToUse` | no | extra trigger guidance |
 **Size matters.** Long SKILL.md truncated at load. Rules, paths, checklists in first ~40 lines; prose to `references/`.
 
@@ -194,4 +194,4 @@ whenToUse: Optional trigger guidance
 - [ ] `check-manifest.mjs` and `check-docs.mjs` pass
 - [ ] `test-register.mjs` passes
 - [ ] `verify-migration.mjs --self` passes
-- [ ] installed package lists the skill in `/skill`
+- [ ] installed package lists the skill in `/skills`

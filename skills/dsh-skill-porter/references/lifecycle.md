@@ -12,7 +12,7 @@ dsh plugin --profile <你的-profile> add "file:../my-plugin"
 
 `dsh plugin` forwards its arguments to `pnpm` inside the profile directory. A bare `https://github.com/...` URL is resolved as a git dependency and fetched as a tarball; the `git+` prefix is also accepted.
 
-Then confirm the skill appears in `/skill`. A **newly installed** plugin hot-loads: the running host's admission loader picks it up within ~200 ms, no restart needed. A **full restart** (quit and relaunch the host) is required only when **upgrading an already-loaded plugin** — the old module stays in the import cache and hot-load will not re-run `apply()` — or as a fallback when `/plugin list` shows the plugin failed to admit.
+Then confirm the skill appears in `/skills`. A **newly installed** plugin hot-loads: the running host's admission loader picks it up within ~200 ms, no restart needed. A **full restart** (quit and relaunch the host) is required only when **upgrading an already-loaded plugin** — the old module stays in the import cache and hot-load will not re-run `apply()` — or as a fallback when `/plugin list` shows the plugin failed to admit.
 
 ## Maintaining
 
@@ -40,7 +40,7 @@ What it does:
 - updates `pnpm-lock.yaml`
 - deletes the package from the profile's `node_modules`
 - drops the skill registrations from the registry
-- on the next TUI restart, the skill is gone from `/skill`
+- on the next TUI restart, the skill is gone from `/skills`
 
 **Do not delete the plugin directory first.** Removing the source before uninstalling leaves an orphaned dependency in the profile — pnpm can no longer resolve the `file:` spec, and the profile may fail to install cleanly afterwards. Always `remove` first, then delete the source if you want it gone.
 
