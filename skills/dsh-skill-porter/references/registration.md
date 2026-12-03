@@ -64,7 +64,7 @@ Practical consequence: bundle the skills under the plugin's own `skills/` so pro
 2. **Choose the route** by the table above, then rewrite registration. Route B template: `scaffolding.md` §Route B Template. Route A template: §Route A Template.
 3. **Update `package.json`.** `name`, `main`, `types`, `exports`, and crucially `files` — every asset directory must be listed.
 4. **Update `cordis.patch.yml`.** Both `id` and `name` must equal the new package name.
-5. **Update `dsh-plugin.json`.** `id` and `facets.host.entry` must agree.
+5. **Update `dsh-plugin.json`.** `id` and `facets.host.entry` must agree with the package, and every field `check-manifest.mjs` requires must be present — `name`, `version` (equal to `package.json`), `manifestVersion`, `facets.host.apiVersion`, `requires`, `permissions`, `contributes`, `subscriptions`. Copy the full shape from `scaffolding.md` §dsh-plugin.json; a minimal `{$schema,id,facets}` object fails the gate.
 6. **`outDir: "lib"`.**
 7. **Precheck, migrate, verify.**
    ```bash

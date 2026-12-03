@@ -67,13 +67,13 @@ node scripts/verify-migration.mjs --precheck <src>     # warnings only
 node scripts/verify-migration.mjs --diff <a> <b>       # line diff; content vs line-ending
 node scripts/verify-migration.mjs --self               # installed-package sanity
 node scripts/check-manifest.mjs                        # dsh-plugin.json shape
-node scripts/check-skill-size.mjs                      # SKILL.md layout contract
-node scripts/check-docs.mjs                            # skill text still teaches the correct API
 node scripts/check-registration-sync.mjs               # sync registration gate (rule 1)
 node scripts/test-register.mjs                         # headless mock-ctx registration
-node scripts/doctor.mjs                                # assets + manifest + layout + docs + registration
+node scripts/doctor.mjs                                # runs the gates below
 ```
 Zero diff is a **hard gate**: never declare migration complete without exit 0.
+
+**Generic vs porter-only scripts.** `check-manifest`, `check-registration-sync`, `test-register`, `verify-migration --self`, and `verify-migration` are generic — they run on any ported plugin. `check-docs.mjs` and `check-skill-size.mjs` are **porter-only**: they encode this skill's own doc claims and survivor-zone layout, hardcode `skills/dsh-skill-porter`, and will crash or false-fail on another skill. When you port a different skill, edit `doctor.mjs`'s `steps` to drop them (or replace with your own equivalent). See `references/verification.md` §Script Map.
 
 ---
 
@@ -136,12 +136,13 @@ Windows (PowerShell) and `dev.ps1`: `references/lifecycle.md` §Windows.
 Checklist, ordering, CI notes: `references/lifecycle.md` §Publish.
 Minimum gate:
 - [ ] `check-manifest.mjs` passes
-- [ ] `check-docs.mjs` passes
+- [ ] `check-registration-sync.mjs` passes
 - [ ] `pnpm build` succeeds
 - [ ] `test-register.mjs` passes
 - [ ] `verify-migration.mjs --self` passes
 - [ ] `npm pack --dry-run` lists every asset
 - [ ] `lib/` committed for no-build consumers
+- [ ] porter-only gates (`check-docs`, `check-skill-size`) dropped or replaced for non-porter skills
 
 ## 7. Skill File Format
 ```markdown

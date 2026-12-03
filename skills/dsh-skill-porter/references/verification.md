@@ -4,16 +4,22 @@ Non-interactive verification first. It works in a plain shell, in CI, and inside
 
 ## Script Map
 
-| Script | Purpose | Exit code |
-|---|---|---|
-| `verify-migration.mjs <src> <dst>` | byte-level integrity between two skill trees | 0 = zero diff |
-| `verify-migration.mjs --precheck <src>` | warn about migration-hostile patterns before migrating | always 0 |
-| `verify-migration.mjs --diff <a> <b>` | line-level diff, separates content from line endings | 0 = identical |
-| `verify-migration.mjs --self` | installed-package self check | 0 = healthy |
-| `check-manifest.mjs` | `dsh-plugin.json` shape against v0.15 | 0 = valid |
-| `check-docs.mjs` | skill text teaches the correct registration API | 0 = correct |
-| `test-register.mjs` | headless mock-ctx registration test (Route A: counts skills in `skills/`) | 0 = all skills registered |
-| `doctor.mjs` | assets + manifest + layout + docs + registration | 0 = healthy |
+Two kinds of script live in `scripts/`. **Generic** scripts run unchanged against any ported plugin; **porter-only** scripts encode *this* repo's own layout contract and will mis-fire — or crash — on an unrelated skill. When you port a different skill, copy the generic ones; review or drop the porter-only ones.
+
+| Script | Kind | Purpose | Exit code |
+|---|---|---|---|
+| `verify-migration.mjs <src> <dst>` | generic | byte-level integrity between two skill trees | 0 = zero diff |
+| `verify-migration.mjs --precheck <src>` | generic | warn about migration-hostile patterns before migrating | always 0 |
+| `verify-migration.mjs --diff <a> <b>` | generic | line-level diff, separates content from line endings | 0 = identical |
+| `verify-migration.mjs --self` | generic | installed-package self check | 0 = healthy |
+| `check-manifest.mjs` | generic | `dsh-plugin.json` shape against v0.15 | 0 = valid |
+| `check-registration-sync.mjs` | generic | built entry registers synchronously (Route A shape) | 0 = synchronous |
+| `test-register.mjs` | generic | headless mock-ctx registration test (counts skills in `skills/`) | 0 = all skills registered |
+| `doctor.mjs` | generic (configurable) | runs the gates below; drop the porter-only rows for a non-porter plugin | 0 = healthy |
+| `check-docs.mjs` | **porter-only** | pins *this* skill's doc claims (both routes, no disproven facts); hardcodes `skills/dsh-skill-porter` → **crashes on any other plugin** | 0 = correct |
+| `check-skill-size.mjs` | **porter-only** | guards *this* skill's head/tail survivor-zone contract (expects `Base directory`/`Step 0`/registration rule in the head); a content skill like `brand-guidelines` **fails every head check as a false positive** | 0 = layout OK |
+
+> **Why the split matters.** `doctor.mjs` calls `check-docs.mjs` and `check-skill-size.mjs`. If you scaffold a new plugin and copy `scripts/` verbatim, `doctor` will crash (`check-docs`) or report false failures (`check-skill-size`). Edit `doctor.mjs`'s `steps` array to keep only the gates that apply to your skill. The generic four — manifest, registration-sync, test-register, verify-self — are the trustworthy ones for any ported skill.
 
 ## Headless Registration Test — Route A
 

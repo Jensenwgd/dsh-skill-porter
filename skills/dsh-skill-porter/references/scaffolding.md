@@ -101,15 +101,29 @@ Both `id` and `name` must match `package.json`'s `name`. A mismatch means the pa
 {
   "$schema": "https://dsh.community/schemas/dsh-plugin-0.15.schema.json",
   "id": "dsh-my-plugin",
+  "name": "dsh My Plugin",
+  "version": "0.1.0",
+  "manifestVersion": "0.15",
   "facets": {
     "host": {
-      "entry": "./lib/index.js"
+      "entry": "lib/index.js",
+      "apiVersion": "v1alpha1"
     }
-  }
+  },
+  "requires": {
+    "contracts": []
+  },
+  "permissions": [],
+  "contributes": {
+    "commands": []
+  },
+  "subscriptions": []
 }
 ```
 
 `facets.host.entry` must agree with `main`. A stale entry pointing at a file that is not built is the most common "plugin not loaded" cause.
+
+**All of these fields are required by `check-manifest.mjs`** — an earlier revision of this template shipped only `$schema`, `id`, and `facets.host.entry`, which fails the manifest gate on `version`, `manifestVersion`, `facets.host.apiVersion`, `requires`, `permissions`, `contributes`, and `subscriptions`. `version` must equal `package.json`'s `version`. `facets.host.apiVersion` is a facet version (`v1alpha1`), not a protocol coordinate. Copy the shape above verbatim, then change `id`/`name` and the version.
 
 **About `$schema`:** the validator (`@dsh-std/manifest`) only requires an absolute URI — it never fetches it and never compares it with the local packaged schema `@dsh-std/manifest/schema/dsh-plugin-0.15.schema.json`. Keep the value an absolute `https:` URI; do not expect anything to resolve there. (An earlier revision of this template invented a `v0.15` filename variant; that was wrong twice over — wrong filename, and `dsh.community` has no DNS record, so there is no hosted canonical schema at all. The name above mirrors the packaged asset so an editor lookup has a chance of matching a local copy.)
 
