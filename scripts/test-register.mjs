@@ -5,6 +5,17 @@
  * Runs the plugin's real apply() against a mock ctx and asserts exactly what
  * was registered. Works without a TUI, a profile, or a human.
  *
+ * Supports both registration routes:
+ *   Route A — apply() calls ctx.get('skills').register({...}) synchronously,
+ *             one call per skill. Captured in `registered`.
+ *   Route B — apply() calls ctx.skills.registerProvider(create); the provider
+ *             exposes async list()/get(). We invoke them and capture the full
+ *             skill definitions. Captured in `routeBSkills`.
+ *
+ * The mock ctx exposes BOTH access shapes (`ctx.get('skills')` and the
+ * `ctx.skills` attribute) so either template runs. A given plugin uses one
+ * route; the assertions run over whichever list is populated.
+ *
  * Usage:   node scripts/test-register.mjs [expected-count]
  * Exits 0 when every assertion passes.
  */
@@ -18,13 +29,27 @@ const PKG_ROOT = join(__dirname, '..')
 
 const plugin = await import(pathToFileURL(join(PKG_ROOT, 'lib/index.js')).href)
 
-const registered = []
+const registered = []    // Route A: static register() objects
+const providers = []     // Route B: registered provider factories
 const warns = []
 const errors = []
 
+// One shared capability object behind both access shapes, so a plugin that
+// reads `ctx.skills` (attribute) or `ctx.get('skills')` sees the same sink.
+const skillsService = {
+  register: (s) => registered.push(s),
+  registerProvider: (create) => {
+    const controller = new AbortController()
+    const control = { signal: controller.signal, invalidate: () => {} }
+    const provider = create(control)
+    providers.push(provider)
+    return () => {} // disposer (teardown ordering not asserted here)
+  },
+}
+
 const ctx = {
   get: (key) => {
-    if (key === 'skills') return { register: (s) => registered.push(s) }
+    if (key === 'skills') return skillsService
     if (key === 'logger') {
       return {
         warn: (...a) => warns.push(a.map(String).join(' ')),
@@ -33,14 +58,42 @@ const ctx = {
     }
     return undefined
   },
+  // Route B attribute access: the real Context mixes services onto ctx.
+  skills: skillsService,
 }
 
 await plugin.apply(ctx)
 
 // No settle-wait here on purpose. apply() must register synchronously; if it
-// does not, `registered` is empty right now and the assertions below fail.
-// Adding a setTimeout here would mask the race instead of proving its absence
+// does not, the sinks are empty right now and the assertions below fail.
+// Adding a setTimeout here would mask a race instead of proving its absence
 // (scripts/check-registration-sync.mjs enforces this).
+
+// Resolve Route B providers into full skill definitions: invoke list(), then
+// get() each candidate. list() returns a light catalog (no body), so the body
+// and resourceBase only appear on get().
+const routeBSkills = []
+for (const provider of providers) {
+  let candidates
+  try {
+    const result = await provider.list({})
+    candidates = Array.isArray(result) ? result : result?.candidates ?? []
+  } catch (err) {
+    errors.push('provider.list() threw: ' + String(err))
+    continue
+  }
+  for (const candidate of candidates) {
+    try {
+      const def = await provider.get(candidate, {})
+      if (def) routeBSkills.push(def)
+    } catch (err) {
+      errors.push(`provider.get("${candidate.name}") threw: ` + String(err))
+    }
+  }
+}
+
+// Unified view: every full skill object the plugin exposes, whichever route.
+const allSkills = [...registered, ...routeBSkills]
 
 let failed = false
 const fail = (msg) => {
@@ -59,13 +112,13 @@ if (expected === null || Number.isNaN(expected)) {
   expected = dirs.length
 }
 
-if (registered.length !== expected) {
-  fail(`registered ${registered.length} skill(s), expected ${expected}`)
+if (allSkills.length !== expected) {
+  fail(`registered ${allSkills.length} skill(s), expected ${expected}`)
 }
 
 // 3. every registration must be complete
 const seen = new Set()
-for (const s of registered) {
+for (const s of allSkills) {
   if (seen.has(s.name)) fail(`duplicate registration for "${s.name}"`)
   seen.add(s.name)
   if (!s.name) fail('a registration is missing "name"')
@@ -118,7 +171,7 @@ try {
 } catch {}
 
 // 5. content parity: registered content should match the SKILL.md body on disk
-for (const s of registered) {
+for (const s of allSkills) {
   try {
     const raw = await readFile(s.path, 'utf-8')
     const m = raw.match(/^---[\r\n]+[\s\S]*?[\r\n]+---[\r\n]+([\s\S]*)$/)
@@ -137,4 +190,4 @@ if (warns.length) {
 }
 
 if (failed) process.exit(1)
-console.log(`OK: ${registered.length} skill(s) registered, content matches disk`)
+console.log(`OK: ${allSkills.length} skill(s) registered (${registered.length} route-A, ${routeBSkills.length} route-B), content matches disk`)
